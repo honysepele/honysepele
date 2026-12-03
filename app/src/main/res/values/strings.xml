@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">honysepele</string>
+    <string name="hint_pesan">Ketik perintah untuk AI</string>
+    <string name="kirim">Kirim</string>
+    <string name="pengaturan">Pengaturan</string>
+    <string name="chat_baru">Chat baru</string>
+    <string name="sambutan">Halo! Saya hony-ai, AI yang mengelola akun GitHub Anda secara mandiri.\n\nContoh perintah:\n• tampilkan semua repo saya\n• buat repo catatan lalu isi dengan README\n• buatkan app Android sederhana dan bangun APK-nya\n\nPertama, buka menu ⋮ lalu Pengaturan untuk mengisi kunci hony-ai dan token GitHub.</string>
+    <string name="galat_kunci_ai">Kunci hony-ai belum diisi. Buka menu ⋮ lalu Pengaturan.</string>
+    <string name="konfirmasi_judul">Konfirmasi penghapusan</string>
+    <string name="ya_hapus">Ya, hapus</string>
+    <string name="batal">Batal</string>
+
+    <string name="judul_pengaturan">Pengaturan</string>
+    <string name="hint_kunci_ai">Kunci hony-ai</string>
+    <string name="bantuan_kunci_ai">Kunci API dari penyedia AI pilihan Anda. Disimpan terenkripsi di HP.</string>
+    <string name="hint_alamat">Alamat server hony-ai</string>
+    <string name="bantuan_alamat">Alamat API penyedia AI Anda. Daftar alamat ada di README.</string>
+    <string name="hint_token_github">Token GitHub</string>
+    <string name="bantuan_token_github">Izin yang dibutuhkan: repo, workflow, dan delete_repo.</string>
+    <string name="hint_model">Model hony-ai</string>
+    <string name="sakelar_konfirmasi">Minta konfirmasi sebelum menghapus repo atau file</string>
+    <string name="simpan">Simpan</string>
+    <string name="tersimpan">Pengaturan tersimpan</string>
+</resources>

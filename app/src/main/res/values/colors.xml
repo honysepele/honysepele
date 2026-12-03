@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="biru">#2563EB</color>
+    <color name="putih">#FFFFFF</color>
+    <color name="bubble_user">#2563EB</color>
+    <color name="bubble_user_text">#FFFFFF</color>
+    <color name="bubble_ai">#E5E7EB</color>
+    <color name="bubble_ai_text">#111827</color>
+    <color name="tool_text">#6B7280</color>
+</resources>
