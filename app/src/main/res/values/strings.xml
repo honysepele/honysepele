@@ -1,25 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">honysepele</string>
-    <string name="hint_pesan">Ketik perintah untuk AI</string>
+    <string name="hint_pesan">Perintah untuk hony-ai</string>
     <string name="kirim">Kirim</string>
+    <string name="stop">Stop</string>
     <string name="pengaturan">Pengaturan</string>
     <string name="chat_baru">Chat baru</string>
-    <string name="sambutan">Halo! Saya hony-ai, AI yang mengelola akun GitHub Anda secara mandiri.\n\nContoh perintah:\n• tampilkan semua repo saya\n• buat repo catatan lalu isi dengan README\n• buatkan app Android sederhana dan bangun APK-nya\n\nPertama, buka menu ⋮ lalu Pengaturan untuk mengisi kunci hony-ai dan token GitHub.</string>
-    <string name="galat_kunci_ai">Kunci hony-ai belum diisi. Buka menu ⋮ lalu Pengaturan.</string>
-    <string name="konfirmasi_judul">Konfirmasi penghapusan</string>
-    <string name="ya_hapus">Ya, hapus</string>
+    <string name="kembali">Kembali</string>
+    <string name="segarkan">Segarkan</string>
+    <string name="sambutan">Halo! Saya hony-ai, AI yang mengelola akun GitHub Anda secara mandiri.\n\nSaya bisa mengurus repo, file, cabang, issue, pull request, build, rilis, dan profil Anda. Setiap langkah tampil live di sini.\n\nMulai dengan membuka Pengaturan: tempel kunci API dan token GitHub, sisanya otomatis.</string>
+    <string name="galat_kunci_ai">hony-ai belum siap. Buka Pengaturan, lalu tempel kunci API.</string>
+    <string name="konfirmasi_judul">Konfirmasi tindakan</string>
+    <string name="ya_lanjut">Ya, lanjutkan</string>
     <string name="batal">Batal</string>
+    <string name="belum_terhubung">Belum terhubung</string>
+    <string name="menyiapkan_ai">hony-ai belum siap</string>
 
     <string name="judul_pengaturan">Pengaturan</string>
-    <string name="hint_kunci_ai">Kunci hony-ai</string>
-    <string name="bantuan_kunci_ai">Kunci API dari penyedia AI pilihan Anda. Disimpan terenkripsi di HP.</string>
-    <string name="hint_alamat">Alamat server hony-ai</string>
-    <string name="bantuan_alamat">Alamat API penyedia AI Anda. Daftar alamat ada di README.</string>
+    <string name="label_ai">HONY-AI</string>
+    <string name="label_model">MODEL</string>
+    <string name="label_github">AKUN GITHUB</string>
+    <string name="hint_kunci_ai">Kunci API</string>
+    <string name="bantuan_kunci_ai">Tempel kunci API dari penyedia AI apa saja. Penyedia dan model dikenali otomatis.</string>
     <string name="hint_token_github">Token GitHub</string>
-    <string name="bantuan_token_github">Izin yang dibutuhkan: repo, workflow, dan delete_repo.</string>
-    <string name="hint_model">Model hony-ai</string>
-    <string name="sakelar_konfirmasi">Minta konfirmasi sebelum menghapus repo atau file</string>
-    <string name="simpan">Simpan</string>
-    <string name="tersimpan">Pengaturan tersimpan</string>
+    <string name="bantuan_token_github">Token classic dengan izin repo, workflow, delete_repo, gist, user.</string>
+    <string name="buat_token">Buat token di GitHub</string>
+    <string name="tempel">Tempel</string>
+    <string name="model_kosong">Belum ada model</string>
+    <string name="cari_model">Cari model</string>
+    <string name="sakelar_konfirmasi">Minta konfirmasi sebelum hapus repo, file, cabang, atau gabung PR</string>
+    <string name="tersimpan">Tersimpan</string>
+
+    <string name="profil">Profil</string>
+    <string name="repo">Repo</string>
+    <string name="pengikut">Pengikut</string>
+    <string name="mengikuti">Mengikuti</string>
+    <string name="buka_github">Buka di GitHub</string>
+    <string name="keluar">Keluar akun</string>
+    <string name="aksi_cepat">AKSI CEPAT</string>
+    <string name="repo_terbaru">REPO TERBARU</string>
+    <string name="izin_token">IZIN TOKEN</string>
 </resources>

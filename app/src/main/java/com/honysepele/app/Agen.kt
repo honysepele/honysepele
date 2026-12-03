@@ -10,44 +10,50 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
+/** Penerima kejadian live dari agen. Dipanggil dari thread latar belakang. */
+interface Pantau {
+    fun teks(t: String)
+    fun status(t: String)
+    fun mulai(id: Int, judul: String)
+    fun detail(id: Int, t: String)
+    fun selesai(id: Int, ok: Boolean)
+}
+
 class Agen(context: Context) {
 
     private val ctx = context.applicationContext
-    private val http = OkHttpClient.Builder()
-        .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(180, TimeUnit.SECONDS)
-        .writeTimeout(60, TimeUnit.SECONDS)
-        .build()
+    private val jar = Jaringan(
+        OkHttpClient.Builder()
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(180, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
+            .build()
+    )
     private var riwayat: JSONArray = Riwayat.muatApi(ctx)
+    private var urutan = 0
 
     fun reset() {
         riwayat = JSONArray()
         Riwayat.simpanApi(ctx, riwayat)
     }
 
+    fun berhenti() = jar.berhenti()
+
     private fun pulihkan(sampai: Int) {
         while (riwayat.length() > sampai) riwayat.remove(riwayat.length() - 1)
     }
 
-    suspend fun tanya(
-        teks: String,
-        onTeks: (String) -> Unit,
-        onAlat: (String) -> Unit,
-        konfirmasi: suspend (String) -> Boolean
-    ) {
+    suspend fun tanya(teks: String, pantau: Pantau, konfirmasi: suspend (String) -> Boolean) {
         withContext(Dispatchers.IO) {
+            jar.ulang()
             val p = Pengaturan(ctx)
-            if (p.kunciAi.isEmpty()) {
-                onTeks(ctx.getString(R.string.galat_kunci_ai))
+            val penyedia = Penyedia.kode(p.penyedia)
+            if (!p.siapAi() || penyedia == null) {
+                pantau.teks(ctx.getString(R.string.galat_kunci_ai))
                 return@withContext
             }
-            val ai = KlienAi(
-                p.kunciAi,
-                p.alamatServer.ifBlank { Pengaturan.ALAMAT_DEFAULT },
-                p.model.ifBlank { Pengaturan.MODEL_DEFAULT },
-                http
-            )
-            val gh = GitHub(p.tokenGithub, http)
+            val ai = KlienAi(p.kunciAi, penyedia, p.model, jar)
+            val gh = GitHub(p.tokenGithub, jar)
 
             var titikAman = riwayat.length()
             riwayat.put(JSONObject().put("role", "user").put("content", teks))
@@ -55,10 +61,11 @@ class Agen(context: Context) {
             try {
                 var selesai = false
                 for (putaran in 1..MAKS_PUTARAN) {
+                    pantau.status("hony-ai berpikir · putaran $putaran")
                     val resp = ai.kirim(SISTEM, riwayat, Alat.daftar)
                     if (resp.optString("stop_reason") == "max_tokens") {
                         pulihkan(titikAman)
-                        onTeks("⚠️ Jawaban terpotong karena terlalu panjang. Minta pekerjaan dipecah menjadi langkah yang lebih kecil.")
+                        pantau.teks("⚠️ Jawaban terpotong karena terlalu panjang. Minta pekerjaan dipecah menjadi langkah yang lebih kecil.")
                         return@withContext
                     }
                     val konten = resp.getJSONArray("content")
@@ -70,13 +77,19 @@ class Agen(context: Context) {
                         when (blok.optString("type")) {
                             "text" -> {
                                 val t = blok.optString("text").trim()
-                                if (t.isNotEmpty()) onTeks(t)
+                                if (t.isNotEmpty()) pantau.teks(t)
                             }
                             "tool_use" -> {
                                 val nama = blok.getString("name")
                                 val input = blok.getJSONObject("input")
-                                onAlat("🔧 " + Alat.deskripsi(nama, input))
-                                val hasil = eksekusi(gh, p, nama, input, konfirmasi)
+                                val id = ++urutan
+                                val judul = Alat.deskripsi(nama, input)
+                                pantau.status(judul)
+                                pantau.mulai(id, judul)
+                                gh.lapor = { pantau.detail(id, it) }
+                                val hasil = eksekusi(gh, p, nama, input, id, pantau, konfirmasi)
+                                val ok = !hasil.startsWith("GALAT") && !hasil.startsWith("GAGAL") && !hasil.startsWith("Dibatalkan")
+                                pantau.selesai(id, ok)
                                 hasilAlat.put(
                                     JSONObject()
                                         .put("type", "tool_result")
@@ -94,14 +107,16 @@ class Agen(context: Context) {
                     titikAman = riwayat.length()
                 }
                 if (!selesai) {
-                    onTeks("Batas $MAKS_PUTARAN langkah tercapai. Ketik \"lanjut\" bila ingin meneruskan.")
+                    pantau.teks("Batas $MAKS_PUTARAN langkah tercapai. Ketik \"lanjut\" bila ingin meneruskan.")
                 }
             } catch (e: CancellationException) {
                 pulihkan(titikAman)
+                pantau.teks("⏹ Dihentikan.")
                 throw e
             } catch (e: Exception) {
                 pulihkan(titikAman)
-                onTeks("⚠️ ${e.message ?: e.javaClass.simpleName}")
+                if (jar.batal) pantau.teks("⏹ Dihentikan.")
+                else pantau.teks("⚠️ ${e.message ?: e.javaClass.simpleName}")
             } finally {
                 Riwayat.simpanApi(ctx, riwayat)
             }
@@ -113,22 +128,30 @@ class Agen(context: Context) {
         p: Pengaturan,
         nama: String,
         input: JSONObject,
+        id: Int,
+        pantau: Pantau,
         konfirmasi: suspend (String) -> Boolean
     ): String {
         if (nama == "tunggu") {
             val d = input.optInt("detik", 10).coerceIn(1, 60)
-            delay(d * 1000L)
+            for (s in d downTo 1) {
+                pantau.detail(id, "sisa $s detik")
+                delay(1000L)
+            }
             return "Selesai menunggu $d detik."
         }
         if (p.tokenGithub.isEmpty()) return "GALAT: Token GitHub belum diisi di Pengaturan."
-        if (p.konfirmasiHapus && (nama == "delete_repo" || nama == "delete_file")) {
+        if (p.konfirmasiHapus && Alat.perluKonfirmasi(nama)) {
+            pantau.detail(id, "menunggu konfirmasi Anda")
             if (!konfirmasi(Alat.pesanKonfirmasi(nama, input))) return "Dibatalkan oleh pengguna."
+            pantau.detail(id, "")
         }
         return try {
             gh.jalankan(nama, input)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            if (jar.batal) throw CancellationException("dihentikan")
             "GALAT: ${e.message}"
         }
     }
@@ -140,11 +163,12 @@ class Agen(context: Context) {
             "Kamu adalah hony-ai, agen AI di dalam aplikasi honysepele yang mengelola akun GitHub pengguna secara mandiri lewat tool yang tersedia. Perkenalkan dirimu sebagai hony-ai. " +
                 "Pengguna tidak ingin turun tangan: kerjakan perintah langsung sampai tuntas dan jangan banyak bertanya; " +
                 "bertanya hanya bila informasi benar-benar kurang. " +
+                "Kamu bisa mengelola profil, pengikut, bintang, gist, repo, cabang, commit, file, issue, pull request, build GitHub Actions, dan rilis. " +
                 "Untuk membuat app atau project: buat repo, tulis semua file sekaligus dengan write_files " +
-                "(sertakan README, dan workflow di .github/workflows bila perlu build), lalu periksa hasil build " +
-                "dengan list_workflow_runs (gunakan tunggu bila build masih berjalan) dan perbaiki bila gagal. " +
+                "(sertakan README, dan workflow di .github/workflows bila perlu build), lalu pantau build dengan wait_build " +
+                "(panggil lagi bila masih berjalan). Bila gagal, periksa dengan run_jobs, perbaiki file, lalu pantau ulang. " +
                 "Jawab singkat dalam bahasa Indonesia yang baik dan benar. Layar HP kecil, jadi hindari Markdown berat dan tabel. " +
                 "Sertakan tautan hasil kerja. Jangan pernah menampilkan token atau kunci API. " +
-                "Konfirmasi penghapusan ditangani aplikasi; cukup panggil tool penghapusan bila pengguna memintanya."
+                "Konfirmasi tindakan berisiko (hapus, gabung PR) ditangani aplikasi; cukup panggil tool-nya bila pengguna memintanya."
     }
 }

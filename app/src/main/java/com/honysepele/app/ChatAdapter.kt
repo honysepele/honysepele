@@ -1,72 +1,81 @@
 package com.honysepele.app
 
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import android.view.View
 import android.widget.FrameLayout
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.honysepele.app.databinding.ItemPesanBinding
+import com.honysepele.app.databinding.ItemProsesBinding
 
-class ChatAdapter(private val data: List<Pesan>) : RecyclerView.Adapter<ChatAdapter.VH>() {
+class ChatAdapter(private val data: List<Pesan>) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
-    class VH(val b: ItemPesanBinding) : RecyclerView.ViewHolder(b.root)
+    class VT(val b: ItemPesanBinding) : RecyclerView.ViewHolder(b.root)
+    class VP(val b: ItemProsesBinding) : RecyclerView.ViewHolder(b.root)
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH =
-        VH(ItemPesanBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+    override fun getItemViewType(position: Int): Int = if (data[position].peran == PROSES) 1 else 0
 
     override fun getItemCount(): Int = data.size
 
-    override fun onBindViewHolder(holder: VH, position: Int) {
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inf = LayoutInflater.from(parent.context)
+        return if (viewType == 1) VP(ItemProsesBinding.inflate(inf, parent, false))
+        else VT(ItemPesanBinding.inflate(inf, parent, false))
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         val p = data[position]
-        val tv = holder.b.tvPesan
+        if (holder is VP) bindProses(holder.b, p) else if (holder is VT) bindTeks(holder.b, p)
+    }
+
+    private fun bindTeks(b: ItemPesanBinding, p: Pesan) {
+        val tv = b.tvPesan
         val ctx = tv.context
         val d = ctx.resources.displayMetrics.density
-        val jauh = (48 * d).toInt()
-        val pad = (12 * d).toInt()
         val lp = tv.layoutParams as FrameLayout.LayoutParams
-
+        tv.maxWidth = (ctx.resources.displayMetrics.widthPixels * 0.84f).toInt()
         tv.text = p.teks
-        when (p.peran) {
-            PENGGUNA -> {
-                lp.gravity = Gravity.END
-                lp.marginStart = jauh
-                lp.marginEnd = 0
-                tv.setTextColor(ContextCompat.getColor(ctx, R.color.bubble_user_text))
-                tv.background = gelembung(ctx, R.color.bubble_user, d)
-                tv.setTypeface(null, Typeface.NORMAL)
-                tv.textSize = 15f
-                tv.setPadding(pad, pad, pad, pad)
-            }
-            AI -> {
-                lp.gravity = Gravity.START
-                lp.marginStart = 0
-                lp.marginEnd = jauh
-                tv.setTextColor(ContextCompat.getColor(ctx, R.color.bubble_ai_text))
-                tv.background = gelembung(ctx, R.color.bubble_ai, d)
-                tv.setTypeface(null, Typeface.NORMAL)
-                tv.textSize = 15f
-                tv.setPadding(pad, pad, pad, pad)
-            }
-            else -> {
-                lp.gravity = Gravity.START
-                lp.marginStart = 0
-                lp.marginEnd = jauh / 2
-                tv.setTextColor(ContextCompat.getColor(ctx, R.color.tool_text))
-                tv.background = null
-                tv.setTypeface(null, Typeface.ITALIC)
-                tv.textSize = 12f
-                tv.setPadding(pad, (2 * d).toInt(), pad, (2 * d).toInt())
-            }
+        if (p.peran == PENGGUNA) {
+            lp.gravity = Gravity.END
+            tv.setBackgroundResource(R.drawable.gelembung_user)
+        } else {
+            lp.gravity = Gravity.START
+            tv.setBackgroundResource(R.drawable.kaca_ai)
         }
+        val pad = (13 * d).toInt()
+        tv.setPadding(pad, pad, pad, pad)
         tv.layoutParams = lp
     }
 
-    private fun gelembung(ctx: android.content.Context, warna: Int, d: Float) =
-        GradientDrawable().apply {
-            cornerRadius = 16 * d
-            setColor(ContextCompat.getColor(ctx, warna))
+    private fun bindProses(b: ItemProsesBinding, p: Pesan) {
+        val ctx = b.root.context
+        b.tvJudul.text = p.teks
+        if (p.detail.isNotEmpty()) {
+            b.tvDetail.visibility = View.VISIBLE
+            b.tvDetail.text = p.detail
+        } else {
+            b.tvDetail.visibility = View.GONE
         }
+        val dt = p.durasiDetik()
+        b.tvDurasi.text = if (p.status == S_JALAN || dt > 0) "${dt}d" else ""
+        when (p.status) {
+            S_JALAN -> {
+                b.pbProses.visibility = View.VISIBLE
+                b.ivHasil.visibility = View.GONE
+            }
+            else -> {
+                b.pbProses.visibility = View.GONE
+                b.ivHasil.visibility = View.VISIBLE
+                val (ikon, warna) = when (p.status) {
+                    S_OK -> R.drawable.ic_check to R.color.hijau
+                    S_GAGAL -> R.drawable.ic_close to R.color.merah
+                    else -> R.drawable.ic_close to R.color.teks_redup
+                }
+                b.ivHasil.setImageResource(ikon)
+                b.ivHasil.setColorFilter(ContextCompat.getColor(ctx, warna))
+            }
+        }
+    }
 }

@@ -2,16 +2,17 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingStart="8dp"
+    android:paddingStart="12dp"
     android:paddingTop="4dp"
-    android:paddingEnd="8dp"
+    android:paddingEnd="12dp"
     android:paddingBottom="4dp">
 
     <TextView
         android:id="@+id/tvPesan"
+        style="@style/Isi"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:padding="12dp"
-        android:textIsSelectable="true"
-        android:textSize="15sp" />
+        android:lineSpacingExtra="2dp"
+        android:padding="13dp"
+        android:textIsSelectable="true" />
 </FrameLayout>

@@ -1,7 +1,6 @@
 package com.honysepele.app
 
 import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
@@ -16,22 +15,22 @@ import java.io.IOException
  */
 class KlienAi(
     private val kunci: String,
-    alamat: String,
+    penyedia: Penyedia,
     private val model: String,
-    private val http: OkHttpClient
+    private val jar: Jaringan
 ) {
-    private val base = alamat.trim().trimEnd('/')
-    private val formatBlok = base.contains("anthropic.com")
+    private val base = penyedia.alamat.trim().trimEnd('/')
+    private val formatBlok = penyedia.formatBlok
     private val json = "application/json".toMediaType()
 
     fun kirim(sistem: String, pesan: JSONArray, alat: JSONArray): JSONObject =
         if (formatBlok) kirimBlok(sistem, pesan, alat) else kirimUmum(sistem, pesan, alat)
 
     private fun jalankan(req: Request): JSONObject {
-        http.newCall(req).execute().use { r ->
+        jar.eksekusi(req).use { r ->
             val teks = r.body?.string().orEmpty()
             if (r.code == 401 || r.code == 403) {
-                throw IOException("Kunci hony-ai ditolak (${r.code}). Periksa kunci dan alamat server di Pengaturan.")
+                throw IOException("Kunci hony-ai ditolak (${r.code}). Periksa kunci di Pengaturan.")
             }
             if (!r.isSuccessful) throw IOException("hony-ai ${r.code}: ${teks.take(400)}")
             return JSONObject(teks)
@@ -47,7 +46,7 @@ class KlienAi(
             .put("messages", pesan)
             .put("tools", alat)
         val req = Request.Builder()
-            .url(base.removeSuffix("/v1") + "/v1/messages")
+            .url("$base/v1/messages")
             .header("x-api-key", kunci)
             .header("anthropic-version", "2023-06-01")
             .post(badan.toString().toRequestBody(json))
