@@ -2,7 +2,15 @@ package com.honysepele.app
 
 import okhttp3.Request
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
+import java.io.IOException
+
+/** Hasil membaca daftar model. [model] null bila penyedia menolak; [kode] adalah kode HTTP-nya. */
+class Katalog(val model: List<String>?, val kode: Int)
+
+/** Hasil mengenali penyedia dari kunci. [penyedia] null bila gagal, dengan [alasan] yang jelas. */
+class HasilDeteksi(val penyedia: Penyedia?, val model: List<String>, val alasan: String)
 
 /**
  * Penyedia AI dikenali otomatis dari bentuk kunci API.
@@ -17,7 +25,8 @@ class Penyedia(
 ) {
     fun cocok(kunci: String) = awalan.any { kunci.startsWith(it) }
 
-    fun daftarModel(jar: Jaringan, kunci: String): List<String>? {
+    /** Membaca daftar model dari penyedia. IOException dilempar bila jaringan gagal. */
+    fun katalog(jar: Jaringan, kunci: String): Katalog {
         val b = Request.Builder()
         if (formatBlok) {
             b.url("$alamat/v1/models?limit=1000")
@@ -26,34 +35,51 @@ class Penyedia(
         } else {
             b.url("$alamat/models").header("Authorization", "Bearer $kunci")
         }
-        return try {
-            jar.eksekusi(b.build()).use { r ->
-                val isi = r.body?.string().orEmpty()
-                if (!r.isSuccessful) return null
-                val arr = JSONObject(isi).optJSONArray("data") ?: JSONArray()
-                val hasil = mutableListOf<String>()
-                for (i in 0 until arr.length()) {
-                    val id = arr.getJSONObject(i).optString("id").removePrefix("models/")
-                    if (id.isNotEmpty() && !TOLAK.containsMatchIn(id.lowercase())) hasil.add(id)
+        return jar.eksekusi(b.build()).use { r ->
+            val isi = r.body?.string().orEmpty()
+            if (!r.isSuccessful) {
+                Katalog(null, r.code)
+            } else {
+                try {
+                    // Sebagian penyedia (misalnya Together) membalas berupa array langsung, bukan {"data": [...]}.
+                    val arr = if (isi.trimStart().startsWith("[")) JSONArray(isi)
+                    else (JSONObject(isi).optJSONArray("data") ?: JSONArray())
+                    val hasil = mutableListOf<String>()
+                    for (i in 0 until arr.length()) {
+                        val o = arr.optJSONObject(i) ?: continue
+                        val tipe = o.optString("type")
+                        if (tipe.isNotEmpty() && tipe !in TIPE_CHAT) continue
+                        val id = o.optString("id").removePrefix("models/")
+                        if (id.isNotEmpty() && !TOLAK.containsMatchIn(id.lowercase())) hasil.add(id)
+                    }
+                    Katalog(hasil.distinct(), r.code)
+                } catch (e: JSONException) {
+                    Katalog(null, r.code)
                 }
-                hasil.distinct()
             }
-        } catch (e: org.json.JSONException) {
-            null
         }
     }
 
-    fun pilihUtama(model: List<String>): String? {
-        for (p in utama) {
-            val cocok = model.filter { it.contains(p, ignoreCase = true) }
-            if (cocok.isNotEmpty()) return if (formatBlok) cocok.first() else cocok.minByOrNull { it.length }
+    /**
+     * Urutan yang layak diuji lebih dulu. Untuk format blok, urutan dari penyedia
+     * (model terbaru di atas) dipertahankan; untuk lainnya, nama terpendek lebih dulu.
+     */
+    fun urutkan(model: List<String>): List<String> {
+        fun skor(m: String): Int {
+            val i = utama.indexOfFirst { m.contains(it, ignoreCase = true) }
+            return if (i < 0) utama.size else i
         }
-        return model.firstOrNull()
+        val pembanding = if (formatBlok) compareBy<String> { skor(it) }
+        else compareBy<String>({ skor(it) }, { it.length })
+        return model.sortedWith(pembanding)
     }
 
     companion object {
+        private val TIPE_CHAT = setOf("chat", "language", "code", "text", "model")
+
         private val TOLAK = Regex(
-            "embed|whisper|tts|dall-e|moderation|image|audio|realtime|transcribe|speech|rerank|guard|imagen|veo|aqa|bge|stable|flux|sdxl"
+            "embed|whisper|tts|dall-e|moderation|image|audio|realtime|transcribe|speech|rerank|guard|imagen|veo|aqa|bge|stable|flux|sdxl" +
+                "|davinci|babbage|curie|codex|gpt-3\\.5-turbo-instruct|computer-use|deep-research|learnlm|robotics|lyria|-live|sora|omni"
         )
 
         val SEMUA = listOf(
@@ -78,19 +104,32 @@ class Penyedia(
             return cocok + SEMUA.filter { it !in cocok }
         }
 
-        /** Mencoba tiap kandidat sampai ada yang menerima kunci. */
-        fun deteksi(jar: Jaringan, kunci: String): Pair<Penyedia, List<String>>? {
+        /** Mencoba tiap kandidat sampai ada yang menerima kunci, lengkap dengan alasan bila gagal. */
+        fun deteksi(jar: Jaringan, kunci: String): HasilDeteksi {
             var gagalJaringan = 0
+            var kodeTolak = 0
             for (p in kandidat(kunci)) {
                 try {
-                    val m = p.daftarModel(jar, kunci)
-                    if (m != null && m.isNotEmpty()) return p to m
-                } catch (e: java.io.IOException) {
-                    // Offline atau host tidak terjangkau: berhenti setelah dua kali gagal berturut-turut.
-                    if (++gagalJaringan >= 2) return null
+                    val k = p.katalog(jar, kunci)
+                    gagalJaringan = 0
+                    val m = k.model
+                    if (m != null && m.isNotEmpty()) return HasilDeteksi(p, m, "")
+                    // Hanya penyedia yang awalan kuncinya cocok yang dianggap "alamat yang benar".
+                    if (p.cocok(kunci) && kodeTolak == 0) kodeTolak = k.kode
+                } catch (e: IOException) {
+                    if (jar.batal) throw e
+                    if (++gagalJaringan >= 2) {
+                        return HasilDeteksi(null, emptyList(), "Tidak ada koneksi ke penyedia AI. Periksa internet lalu coba lagi.")
+                    }
                 }
             }
-            return null
+            val alasan = when {
+                kodeTolak == 401 || kodeTolak == 403 || kodeTolak == 400 ->
+                    "Kunci ditolak oleh penyedia (kode $kodeTolak). Periksa kunci, masa berlaku, dan izinnya."
+                kodeTolak != 0 -> "Penyedia menolak permintaan (kode $kodeTolak)."
+                else -> "Kunci tidak dikenali oleh penyedia mana pun yang didukung."
+            }
+            return HasilDeteksi(null, emptyList(), alasan)
         }
     }
 }

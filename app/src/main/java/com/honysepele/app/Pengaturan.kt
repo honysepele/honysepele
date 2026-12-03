@@ -39,6 +39,22 @@ class Pengaturan(context: Context) {
         }
         set(v) { sp.edit().putString("daftar_model", JSONArray(v).toString()).apply() }
 
+    /** Hasil uji tiap model: "ok", "ragu" (kuota/server sibuk), atau "gagal". Model yang belum diuji tidak ada di sini. */
+    var statusModel: Map<String, String>
+        get() = try {
+            val o = JSONObject(sp.getString("status_model", "{}"))
+            val hasil = HashMap<String, String>()
+            val it = o.keys()
+            while (it.hasNext()) {
+                val k = it.next()
+                hasil[k] = o.optString(k)
+            }
+            hasil
+        } catch (e: Exception) {
+            emptyMap()
+        }
+        set(v) { sp.edit().putString("status_model", JSONObject(v).toString()).apply() }
+
     var konfirmasiHapus: Boolean
         get() = sp.getBoolean("konfirmasi_hapus", true)
         set(v) { sp.edit().putBoolean("konfirmasi_hapus", v).apply() }
@@ -47,10 +63,18 @@ class Pengaturan(context: Context) {
         get() = ProfilGh.dari(sp.getString("profil", "").orEmpty())
         set(v) { sp.edit().putString("profil", v?.json()?.toString().orEmpty()).apply() }
 
+    /** Model lain yang sudah lulus uji dan belum dicoba, dengan urutan pilihan penyedia. */
+    fun cadangan(sudah: Set<String>): String? {
+        val pen = Penyedia.kode(penyedia) ?: return null
+        val ada = daftarModel.toSet()
+        val layak = statusModel.filter { it.value == "ok" && it.key !in sudah && it.key in ada }.keys.toList()
+        return pen.urutkan(layak).firstOrNull()
+    }
+
     fun siapAi() = kunciAi.isNotEmpty() && model.isNotEmpty() && Penyedia.kode(penyedia) != null
 
     fun hapusAi() {
-        sp.edit().remove("kunci_ai").remove("penyedia").remove("model").remove("daftar_model").apply()
+        sp.edit().remove("kunci_ai").remove("penyedia").remove("model").remove("daftar_model").remove("status_model").apply()
     }
 
     fun hapusGithub() {

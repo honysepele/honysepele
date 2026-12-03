@@ -7,8 +7,18 @@
     <string name="pengaturan">Pengaturan</string>
     <string name="chat_baru">Chat baru</string>
     <string name="kembali">Kembali</string>
+    <string name="riwayat">Riwayat</string>
+    <string name="riwayat_kosong">Belum ada riwayat. Percakapan akan tersimpan di sini.</string>
+    <string name="hapus">Hapus</string>
+    <string name="salin">Salin</string>
+    <string name="tersalin">Tersalin</string>
+    <string name="hapus_semua">Hapus semua</string>
+    <string name="tutup">Tutup</string>
+    <string name="hapus_chat_judul">Hapus percakapan?</string>
+    <string name="hapus_chat_isi">Percakapan ini akan dihapus dari riwayat dan tidak bisa dikembalikan.</string>
+    <string name="hapus_semua_isi">Seluruh riwayat percakapan akan dihapus dan tidak bisa dikembalikan.</string>
     <string name="segarkan">Segarkan</string>
-    <string name="sambutan">Halo! Saya hony-ai, AI yang mengelola akun GitHub Anda secara mandiri.\n\nSaya bisa mengurus repo, file, cabang, issue, pull request, build, rilis, dan profil Anda. Setiap langkah tampil live di sini.\n\nMulai dengan membuka Pengaturan: tempel kunci API dan token GitHub, sisanya otomatis.</string>
+    <string name="sambutan">Halo! Saya hony-ai, AI yang mengelola akun GitHub Anda secara mandiri.\n\nSaya bisa mengurus repo, file, cabang, issue, pull request, build, rilis, dan profil Anda. Setiap langkah tampil live di sini.\n\nMulai dengan membuka Pengaturan: tempel kunci API dan token GitHub. Kunci diuji dulu sebelum dipakai.</string>
     <string name="galat_kunci_ai">hony-ai belum siap. Buka Pengaturan, lalu tempel kunci API.</string>
     <string name="konfirmasi_judul">Konfirmasi tindakan</string>
     <string name="ya_lanjut">Ya, lanjutkan</string>
@@ -21,7 +31,7 @@
     <string name="label_model">MODEL</string>
     <string name="label_github">AKUN GITHUB</string>
     <string name="hint_kunci_ai">Kunci API</string>
-    <string name="bantuan_kunci_ai">Tempel kunci API dari penyedia AI apa saja. Penyedia dan model dikenali otomatis.</string>
+    <string name="bantuan_kunci_ai">Tempel kunci API dari penyedia AI apa saja. Penyedia dikenali otomatis dan kunci diuji dulu sebelum diterapkan.</string>
     <string name="hint_token_github">Token GitHub</string>
     <string name="bantuan_token_github">Token classic dengan izin repo, workflow, delete_repo, gist, user.</string>
     <string name="buat_token">Buat token di GitHub</string>
@@ -40,4 +50,11 @@
     <string name="aksi_cepat">AKSI CEPAT</string>
     <string name="repo_terbaru">REPO TERBARU</string>
     <string name="izin_token">IZIN TOKEN</string>
+
+    <string name="uji_ai">Uji AI sekarang</string>
+    <string name="uji_semua">Uji semua model</string>
+    <string name="uji_belum">Belum ada hasil uji. Tempel kunci untuk menguji.</string>
+    <string name="mendeteksi">Mendeteksi penyedia dan model...</string>
+    <string name="status_ai_siap">Terhubung. Model aktif: %1$s</string>
+    <string name="status_ai_lulus">Lulus uji. Model aktif: %1$s. %2$d model tersedia.</string>
 </resources>

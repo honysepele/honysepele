@@ -39,10 +39,22 @@
                 android:src="@drawable/ic_refresh" />
         </LinearLayout>
 
+        <ImageView
+            android:id="@+id/ivBannerProfil"
+            android:layout_width="match_parent"
+            android:layout_height="140dp"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/pembulat_banner"
+            android:clipToOutline="true"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            android:src="@drawable/banner_hujan" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="12dp"
             android:background="@drawable/kaca_kartu"
             android:gravity="center_horizontal"
             android:orientation="vertical"

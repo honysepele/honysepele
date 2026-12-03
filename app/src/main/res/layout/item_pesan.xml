@@ -13,6 +13,5 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:lineSpacingExtra="2dp"
-        android:padding="13dp"
-        android:textIsSelectable="true" />
+        android:padding="13dp" />
 </FrameLayout>

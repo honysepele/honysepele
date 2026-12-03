@@ -7,20 +7,26 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.CheckedTextView
 import android.widget.EditText
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.honysepele.app.databinding.ActivityPengaturanBinding
 import com.honysepele.app.databinding.DialogModelBinding
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -31,12 +37,22 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var b: ActivityPengaturanBinding
     private lateinit var p: Pengaturan
     private val ui = Handler(Looper.getMainLooper())
+
+    /** Untuk membaca daftar model dan akun GitHub. */
     private val klien = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(25, TimeUnit.SECONDS)
         .build()
+
+    /** Untuk uji model: sebagian model berpikir lama, jadi waktu bacanya lebih panjang. */
+    private val klienUji = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(45, TimeUnit.SECONDS)
+        .build()
+
     private var jobAi: Job? = null
     private var jobGh: Job? = null
+    private var jobUji: Job? = null
     private var mengisi = false
 
     private val periksaAi = Runnable { verifikasiAi(false) }
@@ -54,8 +70,12 @@ class SettingsActivity : AppCompatActivity() {
         mengisi = false
         b.swKonfirmasi.isChecked = p.konfirmasiHapus
         tampilModel()
-        if (p.kunciAi.isNotEmpty() && p.siapAi()) status(b.tvStatusAi, "✓ Terhubung ke hony-ai", R.color.hijau)
-        p.profil?.let { status(b.tvStatusGh, "✓ Terhubung sebagai @${it.login}", R.color.hijau) }
+        tampilRingkasan()
+        if (p.kunciAi.isNotEmpty() && p.siapAi()) {
+            status(b.tvStatusAi, getString(R.string.status_ai_siap, p.model), R.color.hijau)
+            segarkanKatalog()
+        }
+        p.profil?.let { status(b.tvStatusGh, "Terhubung sebagai @${it.login}", R.color.hijau) }
 
         b.btnKembali.setOnClickListener { finish() }
         b.swKonfirmasi.setOnCheckedChangeListener { _, ya -> p.konfirmasiHapus = ya }
@@ -72,6 +92,7 @@ class SettingsActivity : AppCompatActivity() {
         }
         b.btnTempelAi.setOnClickListener { tempel(b.etAi) }
         b.btnTempelGh.setOnClickListener { tempel(b.etGithub) }
+        b.btnUjiAi.setOnClickListener { verifikasiAi(true) }
         b.btnMuatModel.setOnClickListener { verifikasiAi(true) }
         b.barisModel.setOnClickListener { pilihModel() }
         b.btnBuatToken.setOnClickListener {
@@ -86,9 +107,9 @@ class SettingsActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun status(tv: android.widget.TextView, teks: String, warna: Int) {
+    private fun status(tv: TextView, teks: String, warna: Int) {
         tv.text = teks
-        tv.setTextColor(androidx.core.content.ContextCompat.getColor(this, warna))
+        tv.setTextColor(ContextCompat.getColor(this, warna))
     }
 
     private fun tempel(et: EditText) {
@@ -103,36 +124,95 @@ class SettingsActivity : AppCompatActivity() {
         b.tvJumlahModel.text = if (n > 0) "$n model" else ""
     }
 
+    private fun tampilRingkasan() {
+        val s = p.statusModel
+        if (s.isEmpty()) {
+            b.tvHasilUji.text = getString(R.string.uji_belum)
+            return
+        }
+        val ok = s.values.count { it == "ok" }
+        val gagal = s.values.count { it == "gagal" }
+        val ragu = s.values.count { it == "ragu" }
+        b.tvHasilUji.text = "Hasil uji: $ok lulus, $gagal gagal, $ragu belum pasti"
+    }
+
+    /** Membaca ulang daftar model dari penyedia setiap Pengaturan dibuka, tanpa menguji. */
+    private fun segarkanKatalog() {
+        val pen = Penyedia.kode(p.penyedia) ?: return
+        val k = p.kunciAi
+        lifecycleScope.launch {
+            val m = withContext(Dispatchers.IO) {
+                try {
+                    pen.katalog(Jaringan(klien), k).model
+                } catch (e: Exception) {
+                    null
+                }
+            }
+            if (!m.isNullOrEmpty()) {
+                p.daftarModel = m
+                tampilModel()
+            }
+        }
+    }
+
+    private fun lebihDulu(pertama: String?, daftar: List<String>): List<String> =
+        if (pertama == null) daftar else listOf(pertama) + daftar.filter { it != pertama }
+
+    private fun ringkasGagal(hasil: List<HasilUji>): String {
+        val h = hasil.firstOrNull { it.http == 401 || it.http == 403 } ?: hasil.firstOrNull()
+            ?: return "Tidak ada model yang bisa diuji."
+        val tambahan = if (hasil.size > 1) " (${hasil.size} model dicoba)" else ""
+        return "${h.model}: ${h.pesan}$tambahan"
+    }
+
+    /**
+     * Kunci diterapkan hanya bila lulus uji sungguhan: penyedia dikenali, daftar model terbaca,
+     * lalu satu model benar-benar memanggil tool dan menerima hasilnya kembali.
+     * Bila gagal, kunci lama tetap dipakai dan tidak ada yang tertimpa.
+     */
     private fun verifikasiAi(paksa: Boolean) {
         val k = b.etAi.text?.toString().orEmpty().trim()
         if (k.isEmpty()) {
             p.hapusAi()
             tampilModel()
+            tampilRingkasan()
             status(b.tvStatusAi, getString(R.string.bantuan_kunci_ai), R.color.teks_samar)
             return
         }
         if (!paksa && k == p.kunciAi && p.siapAi()) return
-        status(b.tvStatusAi, "Mendeteksi penyedia dan model…", R.color.teks_samar)
+        status(b.tvStatusAi, getString(R.string.mendeteksi), R.color.teks_samar)
         jobAi?.cancel()
         jobAi = lifecycleScope.launch {
-            val hasil = withContext(Dispatchers.IO) {
+            val d = withContext(Dispatchers.IO) {
                 try {
                     Penyedia.deteksi(Jaringan(klien), k)
                 } catch (e: Exception) {
-                    null
+                    HasilDeteksi(null, emptyList(), "Gagal mendeteksi penyedia: ${e.message ?: e.javaClass.simpleName}")
                 }
             }
-            if (hasil == null) {
-                status(b.tvStatusAi, "✗ Kunci ditolak, atau tidak ada koneksi internet", R.color.merah)
+            val pen = d.penyedia
+            if (pen == null) {
+                status(b.tvStatusAi, "Kunci belum diterapkan. ${d.alasan}", R.color.merah)
                 return@launch
             }
-            val (pen, model) = hasil
+            val daftar = d.model
+            val urut = lebihDulu(p.model.takeIf { paksa && it in daftar }, pen.urutkan(daftar))
+            val (lulus, hasil) = UjiAi.pertamaLulus(klienUji, k, pen, urut, 6) { i, n, m ->
+                status(b.tvStatusAi, "Menguji AI ($i dari $n): $m", R.color.teks_samar)
+            }
+            if (lulus == null) {
+                status(b.tvStatusAi, "Kunci belum diterapkan. Uji AI gagal. ${ringkasGagal(hasil)}", R.color.merah)
+                return@launch
+            }
+            val lama = if (pen.kode == p.penyedia) p.statusModel else emptyMap()
             p.kunciAi = k
             p.penyedia = pen.kode
-            p.daftarModel = model
-            if (p.model !in model) p.model = pen.pilihUtama(model) ?: model.first()
+            p.daftarModel = daftar
+            p.statusModel = lama + hasil.associate { it.model to it.label() }
+            if (p.model !in daftar || p.statusModel[p.model] != "ok") p.model = lulus.model
             tampilModel()
-            status(b.tvStatusAi, "✓ Terhubung ke hony-ai · ${model.size} model tersedia", R.color.hijau)
+            tampilRingkasan()
+            status(b.tvStatusAi, getString(R.string.status_ai_lulus, p.model, daftar.size), R.color.hijau)
         }
     }
 
@@ -144,7 +224,7 @@ class SettingsActivity : AppCompatActivity() {
             return
         }
         if (k == p.tokenGithub && p.profil != null) return
-        status(b.tvStatusGh, "Memeriksa token…", R.color.teks_samar)
+        status(b.tvStatusGh, "Memeriksa token...", R.color.teks_samar)
         jobGh?.cancel()
         jobGh = lifecycleScope.launch {
             val hasil = withContext(Dispatchers.IO) {
@@ -154,13 +234,40 @@ class SettingsActivity : AppCompatActivity() {
                 p.tokenGithub = k
                 p.profil = profil
                 val kurang = skop.isNotEmpty() && (!skop.contains("repo") || !skop.contains("workflow"))
-                if (kurang) status(b.tvStatusGh, "✓ @${profil.login} · izin kurang: butuh repo dan workflow", R.color.hijau)
-                else status(b.tvStatusGh, "✓ Terhubung sebagai @${profil.login}", R.color.hijau)
+                if (kurang) status(b.tvStatusGh, "@${profil.login} terhubung, tetapi izin kurang: butuh repo dan workflow", R.color.hijau)
+                else status(b.tvStatusGh, "Terhubung sebagai @${profil.login}", R.color.hijau)
                 Toast.makeText(this@SettingsActivity, "Profil @${profil.login} dimuat", Toast.LENGTH_SHORT).show()
             }.onFailure {
-                status(b.tvStatusGh, "✗ ${it.message ?: "Token tidak valid"}", R.color.merah)
+                status(b.tvStatusGh, it.message ?: "Token tidak valid", R.color.merah)
             }
         }
+    }
+
+    private fun peringkat(st: String?): Int = when (st) {
+        "ok" -> 0
+        null -> 1
+        "ragu" -> 2
+        else -> 3
+    }
+
+    private fun baris(m: String, st: String?): CharSequence {
+        val ket = when (st) {
+            "ok" -> "Lulus uji"
+            "gagal" -> "Gagal uji"
+            "ragu" -> "Belum pasti (kuota atau server sibuk)"
+            else -> "Belum diuji"
+        }
+        val warna = when (st) {
+            "ok" -> R.color.hijau
+            "gagal" -> R.color.merah
+            else -> R.color.teks_samar
+        }
+        val sb = SpannableStringBuilder(m)
+        val awal = sb.length
+        sb.append("\n").append(ket)
+        sb.setSpan(RelativeSizeSpan(0.82f), awal, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sb.setSpan(ForegroundColorSpan(ContextCompat.getColor(this, warna)), awal, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        return sb
     }
 
     private fun pilihModel() {
@@ -169,32 +276,68 @@ class SettingsActivity : AppCompatActivity() {
             Toast.makeText(this, "Tempel kunci API dulu", Toast.LENGTH_SHORT).show()
             return
         }
+        val pen = Penyedia.kode(p.penyedia)
+        val dasar = pen?.urutkan(semua) ?: semua
         val v = DialogModelBinding.inflate(layoutInflater)
-        val adapter = object : ArrayAdapter<String>(this, R.layout.item_model, ArrayList(semua)) {
+        var hasilUji: Map<String, String> = p.statusModel
+        val tampil = ArrayList<String>()
+
+        val adapter = object : ArrayAdapter<String>(this, R.layout.item_model, tampil) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val t = super.getView(position, convertView, parent) as CheckedTextView
-                t.isChecked = getItem(position) == p.model
+                val m = getItem(position).orEmpty()
+                t.isChecked = m == p.model
+                t.text = baris(m, hasilUji[m])
                 return t
             }
         }
-        v.lvModel.adapter = adapter
-        v.etCari.doAfterTextChanged {
-            val q = it?.toString().orEmpty().trim()
-            adapter.clear()
-            adapter.addAll(if (q.isEmpty()) semua else semua.filter { m -> m.contains(q, ignoreCase = true) })
+
+        fun muatUlang() {
+            val q = v.etCari.text?.toString().orEmpty().trim()
+            val urut = dasar
+                .filter { q.isEmpty() || it.contains(q, ignoreCase = true) }
+                .sortedBy { peringkat(hasilUji[it]) }
+            tampil.clear()
+            tampil.addAll(urut)
             adapter.notifyDataSetChanged()
         }
+
+        v.lvModel.adapter = adapter
+        muatUlang()
+        v.etCari.doAfterTextChanged { muatUlang() }
+
         val dlg = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.label_model)
             .setView(v.root)
             .setNegativeButton(R.string.batal, null)
             .create()
+
         v.lvModel.setOnItemClickListener { _, _, pos, _ ->
             adapter.getItem(pos)?.let {
                 p.model = it
                 tampilModel()
+                if (hasilUji[it] == "gagal") {
+                    Toast.makeText(this, "Model ini gagal uji, AI bisa error. Pilih yang lulus uji.", Toast.LENGTH_LONG).show()
+                }
             }
             dlg.dismiss()
+        }
+
+        v.btnUjiSemua.setOnClickListener {
+            val pen2 = pen ?: return@setOnClickListener
+            if (jobUji?.isActive == true) return@setOnClickListener
+            val target = dasar.take(24)
+            v.tvProgres.text = "Menguji 0 dari ${target.size}"
+            jobUji = lifecycleScope.launch {
+                UjiAi.ujiBanyak(klienUji, p.kunciAi, pen2, target) { n, total, h ->
+                    hasilUji = hasilUji + (h.model to h.label())
+                    p.statusModel = p.statusModel + (h.model to h.label())
+                    v.tvProgres.text = "Menguji $n dari $total"
+                    muatUlang()
+                }
+                v.tvProgres.text = "Selesai. Model lulus uji ada di urutan atas."
+                tampilRingkasan()
+            }
         }
         dlg.show()
     }

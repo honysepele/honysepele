@@ -92,6 +92,7 @@ class ProfilActivity : AppCompatActivity() {
         b.tvBio.text = "Buka Pengaturan lalu tempel token GitHub. Profil Anda akan muncul di sini."
         b.btnBuka.visibility = View.GONE
         b.btnKeluar.visibility = View.GONE
+        Gambar.bawaan(this, b.ivAvatarBesar)
     }
 
     private fun tampil(f: ProfilGh) {

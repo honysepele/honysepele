@@ -17,6 +17,17 @@ object Gambar {
     private val ui = Handler(Looper.getMainLooper())
     private val http = OkHttpClient()
 
+    /** Avatar bawaan (gambar 1 yang dipotong bulat) bila avatar GitHub belum ada. */
+    fun bawaan(c: Context, tujuan: ImageView) {
+        val bmp = BitmapFactory.decodeResource(c.resources, R.drawable.avatar_hony) ?: return
+        val d = RoundedBitmapDrawableFactory.create(c.resources, bmp)
+        d.isCircular = true
+        d.setAntiAlias(true)
+        tujuan.imageTintList = null
+        tujuan.setPadding(0, 0, 0, 0)
+        tujuan.setImageDrawable(d)
+    }
+
     fun avatar(c: Context, url: String, tujuan: ImageView) {
         if (url.isBlank()) return
         val app = c.applicationContext

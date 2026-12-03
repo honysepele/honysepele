@@ -10,7 +10,10 @@ import androidx.recyclerview.widget.RecyclerView
 import com.honysepele.app.databinding.ItemPesanBinding
 import com.honysepele.app.databinding.ItemProsesBinding
 
-class ChatAdapter(private val data: List<Pesan>) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+class ChatAdapter(
+    private val data: List<Pesan>,
+    private val tekanLama: (Int) -> Unit = {}
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     class VT(val b: ItemPesanBinding) : RecyclerView.ViewHolder(b.root)
     class VP(val b: ItemProsesBinding) : RecyclerView.ViewHolder(b.root)
@@ -28,6 +31,12 @@ class ChatAdapter(private val data: List<Pesan>) : RecyclerView.Adapter<Recycler
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         val p = data[position]
         if (holder is VP) bindProses(holder.b, p) else if (holder is VT) bindTeks(holder.b, p)
+        // Tahan pesan untuk membuka menu salin atau hapus.
+        holder.itemView.setOnLongClickListener {
+            val i = holder.bindingAdapterPosition
+            if (i != RecyclerView.NO_POSITION) tekanLama(i)
+            true
+        }
     }
 
     private fun bindTeks(b: ItemPesanBinding, p: Pesan) {
