@@ -32,7 +32,7 @@ class ProfilActivity : AppCompatActivity() {
         b = ActivityProfilBinding.inflate(layoutInflater)
         setContentView(b.root)
         Tema.terapkan(this)
-        Gambar.banner(this, R.drawable.banner_hujan, b.ivBannerProfil)
+        Gambar.banner(this, R.drawable.foto_banner_hujan, b.ivBannerProfil)
         p = Pengaturan(this)
 
         b.btnKembali.setOnClickListener { finish() }

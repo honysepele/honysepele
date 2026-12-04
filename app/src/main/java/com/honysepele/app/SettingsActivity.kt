@@ -63,7 +63,7 @@ class SettingsActivity : AppCompatActivity() {
         b = ActivityPengaturanBinding.inflate(layoutInflater)
         setContentView(b.root)
         Tema.terapkan(this)
-        Gambar.banner(this, R.drawable.banner_rumput, b.ivBanner)
+        Gambar.banner(this, R.drawable.foto_banner_rumput, b.ivBanner)
         b.barisTema.text = Tema.aktif(this).nama
         b.barisTema.setOnClickListener { pilihTema() }
         p = Pengaturan(this)

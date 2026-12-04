@@ -132,7 +132,7 @@ class MainActivity : AppCompatActivity() {
     // ---------- Kartu animasi dan teks harian ----------
 
     private fun siapkanHero() {
-        binding.gifHero.muat(R.raw.latar_hony, 22 * resources.displayMetrics.density)
+        binding.gifHero.muat(R.raw.gif_latar_hony, 22 * resources.displayMetrics.density)
         binding.gifHero.animasi = Pengaturan(this).animasi
 
         binding.tvTanggalHero.text = "hony-ai · ${Harian.tanggal()}"

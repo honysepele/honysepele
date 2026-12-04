@@ -63,7 +63,7 @@ object Gambar {
 
     /** Avatar bawaan bila avatar GitHub belum ada. */
     fun bawaan(c: Context, tujuan: ImageView) {
-        val bmp = BitmapFactory.decodeResource(c.resources, R.drawable.avatar_hony) ?: return
+        val bmp = BitmapFactory.decodeResource(c.resources, R.drawable.foto_avatar_hony) ?: return
         pasangBulat(tujuan, bmp)
     }
 
