@@ -11,13 +11,17 @@ android {
         applicationId = "com.honysepele.app"
         minSdk = 21
         targetSdk = 34
-        versionCode = 4
-        versionName = "2.2"
+        versionCode = 10
+        versionName = "2.7"
+        resourceConfigurations += listOf("id", "en")
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 

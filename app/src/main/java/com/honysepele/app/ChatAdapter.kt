@@ -15,6 +15,8 @@ class ChatAdapter(
     private val tekanLama: (Int) -> Unit = {}
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
+    private val terbuka = HashSet<Pesan>()
+
     class VT(val b: ItemPesanBinding) : RecyclerView.ViewHolder(b.root)
     class VP(val b: ItemProsesBinding) : RecyclerView.ViewHolder(b.root)
 
@@ -44,22 +46,58 @@ class ChatAdapter(
         val ctx = tv.context
         val d = ctx.resources.displayMetrics.density
         val lp = tv.layoutParams as FrameLayout.LayoutParams
-        tv.maxWidth = (ctx.resources.displayMetrics.widthPixels * 0.84f).toInt()
         tv.text = p.teks
         if (p.peran == PENGGUNA) {
+            tv.maxWidth = (ctx.resources.displayMetrics.widthPixels * 0.82f).toInt()
             lp.gravity = Gravity.END
-            tv.setBackgroundResource(R.drawable.gelembung_user)
+            tv.background = Tema.gelembungPengguna(Tema.aktif(ctx), d)
+            val pad = (13 * d).toInt()
+            tv.setPadding(pad, pad, pad, pad)
         } else {
+            // Jawaban AI langsung di atas latar, tanpa gelembung, supaya layar bersih.
+            tv.maxWidth = (ctx.resources.displayMetrics.widthPixels * 0.94f).toInt()
             lp.gravity = Gravity.START
-            tv.setBackgroundResource(R.drawable.kaca_ai)
+            tv.background = null
+            val h = (6 * d).toInt()
+            val v = (8 * d).toInt()
+            tv.setPadding(h, v, h, v)
         }
-        val pad = (13 * d).toInt()
-        tv.setPadding(pad, pad, pad, pad)
         tv.layoutParams = lp
     }
 
     private fun bindProses(b: ItemProsesBinding, p: Pesan) {
         val ctx = b.root.context
+        val d = ctx.resources.displayMetrics.density
+        val baris = p.teks.split('\n')
+        val ringkasan = baris.size > 1 && p.teks.startsWith("Selesai")
+        if (ringkasan) {
+            // Ringkasan satu baris untuk seluruh pekerjaan. Ketuk untuk melihat rincian langkah.
+            val buka = p in terbuka
+            b.kartuProses.background = null
+            b.tvJudul.textSize = 12f
+            b.tvJudul.alpha = 0.7f
+            b.tvJudul.text = baris[0] + if (buka) "  -" else "  +"
+            b.tvDurasi.text = ""
+            b.tvDetail.visibility = if (buka) View.VISIBLE else View.GONE
+            b.tvDetail.text = baris.drop(1).joinToString("\n")
+            b.pbProses.visibility = View.GONE
+            b.ivHasil.visibility = View.VISIBLE
+            val sisi = (14 * d).toInt()
+            b.ivHasil.layoutParams = b.ivHasil.layoutParams.also { it.width = sisi; it.height = sisi }
+            val gagal = p.status == S_GAGAL
+            b.ivHasil.setImageResource(if (gagal) R.drawable.ic_close else R.drawable.ic_check)
+            b.ivHasil.setColorFilter(ContextCompat.getColor(ctx, if (gagal) R.color.merah else R.color.hijau))
+            b.kartuProses.setOnLongClickListener { b.root.performLongClick() }
+            b.kartuProses.setOnClickListener {
+                if (!terbuka.remove(p)) terbuka.add(p)
+                val i = data.indexOf(p)
+                if (i >= 0) notifyItemChanged(i)
+            }
+            return
+        }
+        b.kartuProses.setOnClickListener(null)
+        b.kartuProses.setOnLongClickListener(null)
+        b.kartuProses.isClickable = false
         b.tvJudul.text = p.teks
         if (p.detail.isNotEmpty()) {
             b.tvDetail.visibility = View.VISIBLE
@@ -68,7 +106,20 @@ class ChatAdapter(
             b.tvDetail.visibility = View.GONE
         }
         val dt = p.durasiDetik()
-        b.tvDurasi.text = if (p.status == S_JALAN || dt > 0) "${dt}d" else ""
+        val ringkas = p.status == S_OK
+        if (ringkas) {
+            b.kartuProses.background = null
+            b.tvJudul.textSize = 12f
+            b.tvJudul.alpha = 0.7f
+            b.tvDurasi.text = if (dt >= 3) "${dt}d" else ""
+        } else {
+            b.kartuProses.setBackgroundResource(R.drawable.kaca_pil)
+            b.tvJudul.textSize = 13f
+            b.tvJudul.alpha = 1f
+            b.tvDurasi.text = if (p.status == S_JALAN || dt > 0) "${dt}d" else ""
+        }
+        val sisi = ((if (ringkas) 14 else 18) * d).toInt()
+        b.ivHasil.layoutParams = b.ivHasil.layoutParams.also { it.width = sisi; it.height = sisi }
         when (p.status) {
             S_JALAN -> {
                 b.pbProses.visibility = View.VISIBLE

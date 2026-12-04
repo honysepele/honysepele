@@ -79,3 +79,58 @@ GitHub Actions membangun APK otomatis. Unduh `honysepele.apk` dari tab Releases.
 - AI yang sesekali tidak mengerti: balasan kosong diulang, pemanggilan tool yang salah susun (tool_use_failed) diulang,
   argumen tool yang bukan JSON valid dikembalikan ke model untuk diperbaiki, jawaban terpotong dilanjutkan dengan memecah file.
 - Prompt hony-ai diperkuat agar mengerjakan proyek besar secara utuh: rencana singkat, banyak file lengkap, build dipantau sampai berhasil.
+
+## Pembaruan 2.3
+- Gemini: kunci berawalan AIza atau AQ. kini hanya dicoba ke Gemini dan galat aslinya ditampilkan (tidak lagi dialihkan ke penyedia lain).
+  Bila uji gagal, status menyebut model yang masih aktif. Bila uji hanya terhenti karena kuota atau server sibuk, kunci tetap diterapkan.
+- Gemini: hasil tool dikirim dengan nama fungsi, tanda pikir (thought signature) Gemini 3 dikirim balik, dan jeda retryDelay dibaca.
+- OpenRouter tidak lagi mengutamakan model Claude saat memilih model otomatis. Anthropic dicoba paling akhir untuk kunci tak dikenal.
+- Android 5 sampai 7: ikon tidak lagi bergantung pada android:tint, latar memakai versi sederhana di bawah API 23.
+
+## Pembaruan 2.4
+- Gambar bulat (avatar) dan banner bersudut kini dipotong langsung pada bitmap, tidak lagi lewat clipToOutline atau RoundedBitmapDrawable,
+  sehingga tidak menjadi kotak atau hilang di Android 5 sampai 7.
+
+## Pembaruan 2.5
+- Chat paralel: tiap percakapan punya agen sendiri. Saat hony-ai bekerja, Anda bisa membuka chat baru atau pindah ke chat lain lewat Riwayat;
+  chat yang ditinggalkan terus bekerja (paling banyak 3 sekaligus). Layanan latar depan menjaga proses tetap hidup dan menampilkan satu notifikasi.
+  Konfirmasi tindakan berisiko dari chat latar muncul saat Anda kembali ke chat itu.
+- Tampilan chat bersih: jawaban AI tanpa gelembung, langkah yang sudah selesai menjadi satu baris redup.
+- Sapaan dan petunjuk input dari hony-ai berganti setiap hari.
+- Chip saran (chat referensi) dihapus.
+- Tema: Pengaturan, Tema. Pilihan Malam, Salju turun (efek salju), Samudra, Senja, dan Hutan.
+
+## Tampilan chat dan Pengaturan (v2.6)
+- Di layar chat ada kartu animasi (GIF) dengan teks hari ini di atasnya.
+  Teks ditulis oleh hony-ai sekali per hari, lalu disimpan. Jika belum ada kunci AI
+  atau penyedia sedang bermasalah, dipakai teks bawaan yang juga berganti tiap hari.
+- Kartu otomatis disembunyikan saat papan ketik terbuka atau layar mendatar.
+- Di Pengaturan, gambar bertuliskan penjelasan singkat dan kredit "by honysepele x devnsepele".
+- Ganti animasinya dengan menimpa `app/src/main/res/raw/latar_hony.gif`.
+
+## Versi 2.7: lebih ringan dan fitur berfungsi
+Lebih ringan
+- APK dibangun mode release dengan R8 dan penghapusan resource tak terpakai.
+- GIF dikecilkan dari 2,8 MB menjadi sekitar 0,6 MB. Library Glide dibuang, diganti GifView buatan sendiri.
+- Ikon PNG diubah ke WebP. Hanya bahasa Indonesia dan Inggris yang disertakan.
+- Animasi hanya bergerak saat terlihat, dan bisa dimatikan di Pengaturan (sakelar "Animasi latar dan salju").
+- Kunci penanda tangan disimpan di cache GitHub Actions, jadi APK baru bisa dipasang menimpa yang lama.
+  Jika cache terhapus (tidak dipakai 7 hari), uninstall dulu app lama sebelum memasang yang baru.
+
+Fitur
+- Perintah cepat: tombol pintas di atas kolom ketik. Ketuk untuk mengirim, tekan lama untuk menghapus,
+  "+ Tambah" untuk membuat sendiri. Perintah yang berakhir spasi hanya diisikan ke kolom ketik.
+- Input suara: tombol mikrofon memakai pengenal suara bawaan HP (bahasa Indonesia).
+- Menu pesan (tekan lama): Salin, Kirim ulang, Bagikan chat, Hapus.
+- Cari chat di Riwayat.
+- Kartu di chat menampilkan ringkasan akun GitHub (repo dan pengikut) dari data profil tersimpan.
+
+## Pembaruan: proses bersih, perbaikan build, menu chat
+- Langkah kerja tidak lagi menumpuk di chat. Selama bekerja, satu panel di atas menampilkan langkah
+  yang sedang berjalan; setelah selesai, chat hanya menambah satu baris ringkasan yang bisa diketuk.
+- Menu (tiga titik): bersihkan chat, salin seluruh chat, bagikan, perbaiki build terakhir, lanjutkan.
+- Build gagal: hony-ai wajib membaca log (`get_build_log`), memperbaiki dengan `edit_file` atau
+  `write_files`, baru memantau lagi. Panggilan identik berulang dan pemantauan tanpa perbaikan ditolak.
+  Build baru dikenali dari id run, jadi hasil lama tidak lagi tertukar dengan hasil terbaru.
+- Kuota penyedia: bila ada model cadangan yang sudah lulus uji, agen pindah otomatis tanpa pesan galat;
+  bila tidak, agen menunggu giliran sampai 6 menit. Balasan rusak diulang otomatis.

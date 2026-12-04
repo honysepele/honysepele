@@ -14,6 +14,7 @@
         android:src="@drawable/latar_malam" />
 
     <View
+        android:id="@+id/scrimLatar"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@drawable/scrim_latar" />
@@ -44,8 +45,7 @@
             android:contentDescription="Profil"
             android:padding="10dp"
             android:scaleType="centerCrop"
-            android:src="@drawable/ic_person"
-            android:tint="@color/putih" />
+            android:src="@drawable/ic_person" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -89,25 +89,81 @@
         </LinearLayout>
 
         <ImageButton
-            android:id="@+id/btnRiwayat"
+            android:id="@+id/btnMenu"
             style="@style/Ikon"
-            android:layout_marginEnd="8dp"
-            android:contentDescription="@string/riwayat"
-            android:src="@drawable/ic_riwayat" />
+            android:contentDescription="@string/menu"
+            android:src="@drawable/ic_more" />
 
-        <ImageButton
-            android:id="@+id/btnBaru"
-            style="@style/Ikon"
-            android:contentDescription="@string/chat_baru"
-            android:src="@drawable/ic_plus" />
 
-        <ImageButton
-            android:id="@+id/btnPengaturan"
-            style="@style/Ikon"
-            android:layout_marginStart="8dp"
-            android:contentDescription="@string/pengaturan"
-            android:src="@drawable/ic_tune" />
+
     </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/heroChat"
+        android:layout_width="match_parent"
+        android:layout_height="148dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="12dp">
+
+        <com.honysepele.app.GifView
+            android:id="@+id/gifHero"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/scrim_hero" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:id="@+id/tvTanggalHero"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:shadowColor="#99000000"
+                android:shadowDy="1"
+                android:shadowRadius="4"
+                android:singleLine="true"
+                android:textColor="#CCFFFFFF"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/tvHariIni"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="3"
+                android:shadowColor="#99000000"
+                android:shadowDy="1"
+                android:shadowRadius="4"
+                android:textColor="@color/putih"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/tvStatHero"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:shadowColor="#99000000"
+                android:shadowDy="1"
+                android:shadowRadius="4"
+                android:singleLine="true"
+                android:textColor="#CCFFFFFF"
+                android:textSize="11sp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </FrameLayout>
 
     <LinearLayout
         android:id="@+id/banner"
@@ -182,18 +238,20 @@
         android:paddingBottom="8dp" />
 
     <HorizontalScrollView
-        android:id="@+id/barisChip"
+        android:id="@+id/scrollPerintah"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
+        android:paddingStart="12dp"
+        android:paddingEnd="4dp"
         android:scrollbars="none">
 
         <LinearLayout
-            android:id="@+id/wadahChip"
+            android:id="@+id/barisPerintah"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp" />
+            android:orientation="horizontal" />
     </HorizontalScrollView>
 
     <LinearLayout
@@ -220,6 +278,17 @@
             android:paddingBottom="12dp" />
 
         <ImageButton
+            android:id="@+id/btnSuara"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/kaca_bulat"
+            android:contentDescription="@string/suara"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_mic" />
+
+        <ImageButton
             android:id="@+id/btnKirim"
             android:layout_width="48dp"
             android:layout_height="48dp"
@@ -228,8 +297,7 @@
             android:contentDescription="@string/kirim"
             android:padding="12dp"
             android:scaleType="fitCenter"
-            android:src="@drawable/ic_send"
-            android:tint="@color/putih" />
+            android:src="@drawable/ic_send" />
     </LinearLayout>
 </LinearLayout>
 </FrameLayout>

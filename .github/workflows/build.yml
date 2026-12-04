@@ -19,15 +19,31 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Kunci penanda tangan disimpan di cache supaya APK baru bisa dipasang menimpa yang lama.
+      - name: Pulihkan kunci penanda tangan
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: keystore-honysepele-v1
+
+      - name: Siapkan kunci penanda tangan
+        run: |
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android \
+              -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 36500 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
 
-      - name: Build APK
-        run: gradle assembleDebug --no-daemon
+      - name: Build APK (diperkecil)
+        run: gradle assembleRelease --no-daemon
 
       - name: Ganti nama APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk honysepele.apk
+        run: cp app/build/outputs/apk/release/app-release.apk honysepele.apk
 
       - uses: actions/upload-artifact@v4
         with:

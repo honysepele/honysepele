@@ -55,6 +55,11 @@ class Pengaturan(context: Context) {
         }
         set(v) { sp.edit().putString("status_model", JSONObject(v).toString()).apply() }
 
+    /** Animasi latar dan efek salju. Matikan untuk menghemat baterai. */
+    var animasi: Boolean
+        get() = sp.getBoolean("animasi", true)
+        set(v) { sp.edit().putBoolean("animasi", v).apply() }
+
     var konfirmasiHapus: Boolean
         get() = sp.getBoolean("konfirmasi_hapus", true)
         set(v) { sp.edit().putBoolean("konfirmasi_hapus", v).apply() }

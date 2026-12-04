@@ -150,6 +150,8 @@ class GitHub(private val token: String, private val jar: Jaringan) {
         "cancel_run" -> aksiRun(i, "cancel")
         "run_jobs" -> pekerjaanBuild(i)
         "wait_build" -> tungguBuild(i)
+        "get_build_log" -> logBuild(i)
+        "edit_file" -> ubahFile(i)
         "latest_release" -> rilisTerbaru(i)
         "list_releases" -> daftar("/repos/${namaLengkap(i.getString("repo"))}/releases?per_page=10", "tag_name", "name", "prerelease", "html_url")
         "create_release" -> buatRilis(i)
@@ -342,6 +344,7 @@ class GitHub(private val token: String, private val jar: Jaringan) {
     // ---------- Actions ----------
     private fun aksiRun(i: JSONObject, aksi: String): String {
         val fn = namaLengkap(i.getString("repo"))
+        if (aksi == "rerun") dasarRun[fn] = i.getLong("run_id") - 1
         val r = panggil("POST", "/repos/$fn/actions/runs/${i.getLong("run_id")}/$aksi")
         return if (r.ok) "Perintah $aksi dikirim untuk run ${i.getLong("run_id")}." else galat(r)
     }
@@ -368,34 +371,64 @@ class GitHub(private val token: String, private val jar: Jaringan) {
         return out.toString()
     }
 
+    /** Id build terbaru sebelum aksi (tulis file, jalankan, ulangi). Build baru adalah yang id-nya lebih besar. */
+    private val dasarRun = HashMap<String, Long>()
+
+    private fun idRunTerbaru(fn: String): Long {
+        val r = panggil("GET", "/repos/$fn/actions/runs?per_page=1")
+        if (!r.ok) return 0L
+        val a = JSONObject(r.isi).optJSONArray("workflow_runs") ?: return 0L
+        return if (a.length() > 0) a.getJSONObject(0).optLong("id") else 0L
+    }
+
+    private fun catatDasar(fn: String) {
+        try {
+            dasarRun[fn] = idRunTerbaru(fn)
+        } catch (e: IOException) {
+            // tanpa dasar, wait_build memakai build terbaru
+        }
+    }
+
     private fun tungguBuild(i: JSONObject): String {
         val fn = namaLengkap(i.getString("repo"))
-        var id = i.optLong("run_id", 0L)
+        val tetap = i.optLong("run_id", 0L)
         val maks = i.optInt("max_seconds", 55).coerceIn(5, 110)
+        val dasar = dasarRun[fn] ?: 0L
         val t0 = System.currentTimeMillis()
         while (true) {
             jar.cek()
             val detik = (System.currentTimeMillis() - t0) / 1000
+            var id = tetap
             if (id == 0L) {
-                val l = panggil("GET", "/repos/$fn/actions/runs?per_page=1")
+                val l = panggil("GET", "/repos/$fn/actions/runs?per_page=5")
                 if (!l.ok) return galat(l)
                 val a = JSONObject(l.isi).optJSONArray("workflow_runs") ?: JSONArray()
-                if (a.length() > 0) id = a.getJSONObject(0).optLong("id") else lapor("Menunggu build dimulai · ${detik}d")
+                for (n in 0 until a.length()) {
+                    val x = a.getJSONObject(n).optLong("id")
+                    if (x > dasar && x > id) id = x
+                }
+                if (id == 0L) lapor("Menunggu build baru dimulai · ${detik}d")
             }
             if (id != 0L) {
                 val r = panggil("GET", "/repos/$fn/actions/runs/$id")
                 if (!r.ok) return galat(r)
                 val j = JSONObject(r.isi)
                 val status = j.optString("status")
+                val kesimpulan = j.optString("conclusion")
                 var total = 0
                 var selesai = 0
                 var sedang = ""
                 val gagal = JSONArray()
+                val jobGagal = JSONArray()
                 val jr = panggil("GET", "/repos/$fn/actions/runs/$id/jobs")
                 if (jr.ok) {
                     val jobs = JSONObject(jr.isi).optJSONArray("jobs") ?: JSONArray()
                     for (n in 0 until jobs.length()) {
-                        val st = jobs.getJSONObject(n).optJSONArray("steps") ?: continue
+                        val job = jobs.getJSONObject(n)
+                        if (job.optString("conclusion") == "failure") {
+                            jobGagal.put(JSONObject().put("id", job.optLong("id")).put("nama", job.optString("name")))
+                        }
+                        val st = job.optJSONArray("steps") ?: continue
                         for (k in 0 until st.length()) {
                             val s = st.getJSONObject(k)
                             total++
@@ -406,20 +439,131 @@ class GitHub(private val token: String, private val jar: Jaringan) {
                     }
                 }
                 lapor("Build #$id: $status · langkah $selesai/$total" + (if (sedang.isNotEmpty()) " · $sedang" else "") + " · ${detik}d")
-                if (status == "completed") {
-                    return JSONObject().put("run_id", id).put("status", status)
-                        .put("conclusion", j.optString("conclusion")).put("url", j.optString("html_url"))
-                        .put("langkah_gagal", gagal).toString()
+                // Build yang dibatalkan karena digantikan commit lebih baru bukan hasil akhir: tunggu yang baru.
+                val digantikan = tetap == 0L && kesimpulan == "cancelled" && detik < maks
+                if (status == "completed" && !digantikan) {
+                    val h = JSONObject().put("run_id", id).put("status", status)
+                        .put("conclusion", kesimpulan).put("url", j.optString("html_url"))
+                        .put("langkah_gagal", gagal).put("job_gagal", jobGagal)
+                    if (kesimpulan == "failure" || kesimpulan == "timed_out") {
+                        h.put("petunjuk", "Build GAGAL. Panggil get_build_log untuk membaca penyebabnya sebelum mengubah apa pun.")
+                    }
+                    return h.toString()
                 }
                 if (detik >= maks) {
                     return JSONObject().put("run_id", id).put("status", status)
                         .put("catatan", "Masih berjalan. Panggil wait_build lagi dengan run_id ini.").toString()
                 }
             } else if (detik >= maks) {
-                return "Build belum muncul. Coba wait_build lagi sebentar lagi."
+                return "Build baru belum muncul setelah $detik detik. Bila workflow punya workflow_dispatch, panggil run_workflow; " +
+                    "bila tidak, periksa bahwa file di .github/workflows ada dan memakai on: push."
             }
             repeat(4) { jar.cek(); Thread.sleep(500) }
         }
+    }
+
+    // ---------- Log build dan perbaikan ----------
+    private val POLA_GALAT = Regex(
+        "error|FAILED|Exception|What went wrong|Could not|Unresolved|cannot find|not found|No such|" +
+            "Permission denied|exit code|Caused by|Execution failed",
+        RegexOption.IGNORE_CASE
+    )
+
+    private fun ambilLog(fn: String, jobId: Long): String {
+        val req = Request.Builder()
+            .url("https://api.github.com/repos/$fn/actions/jobs/$jobId/logs")
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .get()
+            .build()
+        jar.eksekusi(req).use { r ->
+            if (!r.isSuccessful) return "GALAT HTTP ${r.code}: log job tidak bisa diambil"
+            val ins = r.body?.byteStream() ?: return ""
+            val ekor = java.io.ByteArrayOutputStream()
+            val buf = ByteArray(32768)
+            while (true) {
+                val n = ins.read(buf)
+                if (n < 0) break
+                ekor.write(buf, 0, n)
+                if (ekor.size() > 600_000) {
+                    val b = ekor.toByteArray()
+                    ekor.reset()
+                    ekor.write(b, b.size - 300_000, 300_000)
+                }
+            }
+            return ekor.toString("UTF-8")
+        }
+    }
+
+    private fun ringkasLog(mentah: String): String {
+        val baris = mentah.replace(Regex("\u001B\\[[;\\d]*m"), "").lines()
+            .map { it.replace(Regex("^\\d{4}-\\d\\d-\\d\\dT[\\d:.]+Z\\s?"), "").trimEnd() }
+        val penting = LinkedHashSet<String>()
+        for (b in baris) {
+            if (b.isBlank() || b.contains("warning", ignoreCase = true)) continue
+            if (POLA_GALAT.containsMatchIn(b)) {
+                penting.add(b.take(240))
+                if (penting.size >= 25) break
+            }
+        }
+        val ekor = baris.filter { it.isNotBlank() }.takeLast(35).joinToString("\n") { it.take(240) }
+        val sb = StringBuilder()
+        if (penting.isNotEmpty()) sb.append("Baris galat (urut dari yang pertama, biasanya akar masalah):\n").append(penting.joinToString("\n")).append("\n\n")
+        sb.append("Ekor log:\n").append(ekor)
+        return sb.toString().take(5800)
+    }
+
+    private fun logBuild(i: JSONObject): String {
+        val fn = namaLengkap(i.getString("repo"))
+        var id = i.optLong("run_id", 0L)
+        if (id == 0L) id = idRunTerbaru(fn)
+        if (id == 0L) return "Belum ada build."
+        val jr = panggil("GET", "/repos/$fn/actions/runs/$id/jobs")
+        if (!jr.ok) return galat(jr)
+        val jobs = JSONObject(jr.isi).optJSONArray("jobs") ?: JSONArray()
+        val out = StringBuilder()
+        var dibaca = 0
+        for (k in 0 until jobs.length()) {
+            val j = jobs.getJSONObject(k)
+            if (j.optString("conclusion") != "failure") continue
+            if (++dibaca > 2) break
+            val gagal = ArrayList<String>()
+            val st = j.optJSONArray("steps") ?: JSONArray()
+            for (s in 0 until st.length()) {
+                val x = st.getJSONObject(s)
+                if (x.optString("conclusion") == "failure") gagal.add(x.optString("name"))
+            }
+            lapor("Membaca log job ${j.optString("name")}")
+            out.append("JOB ${j.optString("name")} gagal di langkah: ${gagal.joinToString(", ").ifEmpty { "(tidak diketahui)" }}\n")
+            out.append(ringkasLog(ambilLog(fn, j.optLong("id")))).append("\n\n")
+        }
+        if (out.isEmpty()) return "Tidak ada job gagal pada build $id (mungkin masih berjalan atau berhasil)."
+        return out.toString().trim()
+    }
+
+    private fun ubahFile(i: JSONObject): String {
+        val fn = namaLengkap(i.getString("repo"))
+        val path = i.getString("path")
+        val cabang = i.optString("branch")
+        val r = panggil("GET", jalurIsi(fn, path, cabang))
+        if (!r.ok) return galat(r)
+        val j = JSONObject(r.isi)
+        val lama = String(Base64.decode(j.getString("content"), Base64.DEFAULT), Charsets.UTF_8)
+        val cari = i.getString("find")
+        val ganti = i.optString("replace")
+        if (cari.isEmpty() || !lama.contains(cari)) {
+            return "GALAT: teks yang dicari tidak ada di $path. Baca file dengan read_file lalu salin teks persis, termasuk spasi."
+        }
+        val baru = if (i.optBoolean("all", false)) lama.replace(cari, ganti) else lama.replaceFirst(cari, ganti)
+        catatDasar(fn)
+        val b = JSONObject()
+            .put("message", i.optString("message").ifEmpty { "Perbaiki $path lewat honysepele" })
+            .put("content", Base64.encodeToString(baru.toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
+            .put("sha", j.getString("sha"))
+        if (cabang.isNotEmpty()) b.put("branch", cabang)
+        val w = panggil("PUT", "/repos/$fn/contents/${Uri.encode(path, "/")}", b)
+        return if (w.ok) "OK $path diperbarui." else galat(w)
     }
 
     private fun buatRilis(i: JSONObject): String {
@@ -526,6 +670,7 @@ class GitHub(private val token: String, private val jar: Jaringan) {
         val pesan = i.optString("message").ifEmpty { "Perbarui file lewat honysepele" }
         val cabang = i.optString("branch")
         val files = i.getJSONArray("files")
+        catatDasar(fn)
         val hasil = StringBuilder()
         for (n in 0 until files.length()) {
             val f = files.getJSONObject(n)
@@ -583,6 +728,7 @@ class GitHub(private val token: String, private val jar: Jaringan) {
         val fn = namaLengkap(i.getString("repo"))
         val wf = Uri.encode(i.getString("workflow"))
         val ref = i.optString("ref").ifEmpty { "main" }
+        catatDasar(fn)
         val r = panggil("POST", "/repos/$fn/actions/workflows/$wf/dispatches", JSONObject().put("ref", ref))
         return if (r.ok) "Build dijalankan di cabang $ref." else galat(r)
     }

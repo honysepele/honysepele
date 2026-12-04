@@ -45,7 +45,6 @@
             android:layout_height="140dp"
             android:layout_marginTop="16dp"
             android:background="@drawable/pembulat_banner"
-            android:clipToOutline="true"
             android:contentDescription="@null"
             android:importantForAccessibility="no"
             android:scaleType="centerCrop"
@@ -68,8 +67,7 @@
                 android:contentDescription="Avatar"
                 android:padding="24dp"
                 android:scaleType="centerCrop"
-                android:src="@drawable/ic_person"
-                android:tint="@color/putih" />
+                android:src="@drawable/ic_person" />
 
             <TextView
                 android:id="@+id/tvNamaProfil"

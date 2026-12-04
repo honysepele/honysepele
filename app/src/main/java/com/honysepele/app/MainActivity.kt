@@ -1,11 +1,25 @@
 package com.honysepele.app
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.PorterDuff
+import android.graphics.Rect
+import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
+import android.content.ActivityNotFoundException
+import android.speech.RecognizerIntent
+import android.text.InputType
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import androidx.core.widget.doAfterTextChanged
 import android.os.Handler
 import android.os.Looper
 import android.text.format.DateUtils
@@ -17,69 +31,67 @@ import android.widget.ImageButton
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.SimpleItemAnimator
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.honysepele.app.databinding.ActivityMainBinding
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.Locale
-import kotlin.coroutines.resume
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var adapter: ChatAdapter
-    private lateinit var agen: Agen
-    private val daftar = mutableListOf<Pesan>()
-    private val langkah = HashMap<Int, Pesan>()
+    private lateinit var sesi: SesiKerja
     private val ui = Handler(Looper.getMainLooper())
-    private var sibuk = false
-    private var mulaiKerja = 0L
-    private var job: Job? = null
+    private var dialogKonf: AlertDialog? = null
+    private var sudahMintaIzin = false
+
+    private val izinNotif = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    private val suara = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        if (r.resultCode == RESULT_OK) {
+            val hasil = r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            if (hasil.isNotBlank()) {
+                val et = binding.etPesan
+                val lama = et.text?.toString().orEmpty().trim()
+                et.setText(if (lama.isEmpty()) hasil else "$lama $hasil")
+                et.setSelection(et.text?.length ?: 0)
+            }
+        }
+    }
 
     private val ticker = object : Runnable {
         override fun run() {
-            if (!sibuk) return
-            val d = (System.currentTimeMillis() - mulaiKerja) / 1000
-            binding.tvBannerJudul.text = String.format(Locale.US, "hony-ai bekerja · %02d:%02d", d / 60, d % 60)
-            langkah.values.forEach { ubah(it) }
+            if (!::sesi.isInitialized || !sesi.sibuk) return
+            isiBanner()
+            sesi.langkah.values.toList().forEach { p ->
+                val i = sesi.pesan.indexOf(p)
+                if (i >= 0) adapter.notifyItemChanged(i)
+            }
             ui.postDelayed(this, 1000)
         }
     }
 
-    private val pantau = object : Pantau {
-        override fun teks(t: String) { ui.post { tambah(Pesan(AI, t)) } }
-        override fun status(t: String) { ui.post { binding.tvBannerStatus.text = t } }
-        override fun mulai(id: Int, judul: String) {
-            ui.post {
-                val p = Pesan(PROSES, judul, S_JALAN, System.currentTimeMillis())
-                langkah[id] = p
-                tambah(p)
-            }
-        }
-        override fun detail(id: Int, t: String) {
-            ui.post {
-                langkah[id]?.let {
-                    it.detail = t
-                    ubah(it)
-                    if (t.isNotEmpty()) binding.tvBannerStatus.text = it.teks + " · " + t
+    /** Kejadian dari mesin. Hanya percakapan yang sedang tampil yang menyentuh layar. */
+    private val pendengar: (String, Int, Int) -> Unit = { id, jenis, i ->
+        if (::sesi.isInitialized && id == sesi.id) {
+            when (jenis) {
+                Mesin.J_TAMBAH -> {
+                    adapter.notifyItemInserted(i)
+                    binding.rvChat.scrollToPosition(i)
                 }
+                Mesin.J_UBAH -> adapter.notifyItemChanged(i)
+                Mesin.J_SEMUA -> adapter.notifyDataSetChanged()
             }
-        }
-        override fun selesai(id: Int, ok: Boolean) {
-            ui.post {
-                langkah.remove(id)?.let {
-                    it.status = if (ok) S_OK else S_GAGAL
-                    it.selesai = System.currentTimeMillis()
-                    it.detail = ""
-                    ubah(it)
-                    Riwayat.simpanUi(this@MainActivity, daftar)
-                }
-            }
+            segarkanStatus()
+        } else if (jenis == Mesin.J_STATUS) {
+            isiBanner()
         }
     }
 
@@ -88,37 +100,82 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        agen = Agen(applicationContext)
-        daftar.addAll(Riwayat.muatUi(this))
+        val tema = Tema.aktif(this)
+        Tema.terapkan(this)
+        if (tema.kode != "malam") {
+            binding.ivLatar.visibility = View.GONE
+            binding.scrimLatar.visibility = View.GONE
+        }
+        binding.btnKirim.background = Tema.tombolBulat(tema)
+        binding.etPesan.hint = Harian.petunjuk()
+        siapkanHero()
+        isiPerintah()
 
-        adapter = ChatAdapter(daftar) { menuPesan(it) }
         binding.rvChat.layoutManager = LinearLayoutManager(this)
-        binding.rvChat.adapter = adapter
         (binding.rvChat.itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
+        tampilkan()
 
-        if (daftar.isEmpty()) tambah(Pesan(AI, getString(R.string.sambutan)))
-        else binding.rvChat.scrollToPosition(daftar.size - 1)
-
-        isiChip()
-        binding.btnPengaturan.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
         binding.ivAvatar.setOnClickListener {
             val tujuan = if (Pengaturan(this).profil != null) ProfilActivity::class.java else SettingsActivity::class.java
             startActivity(Intent(this, tujuan))
         }
-        binding.btnBaru.setOnClickListener { chatBaru() }
-        binding.btnRiwayat.setOnClickListener { bukaRiwayat() }
+        binding.btnSuara.setOnClickListener { mulaiSuara() }
+        binding.btnMenu.setOnClickListener { bukaMenu() }
         binding.btnKirim.setOnClickListener {
             val t = binding.etPesan.text?.toString().orEmpty().trim()
-            if (t.isNotEmpty() && !sibuk) {
-                binding.etPesan.text?.clear()
-                kirimTeks(t)
-            }
+            if (t.isNotEmpty() && kirimTeks(t)) binding.etPesan.text?.clear()
         }
-        binding.btnStop.setOnClickListener {
-            agen.berhenti()
-            job?.cancel()
-        }
+        binding.btnStop.setOnClickListener { Mesin.berhenti(sesi) }
         tangani(intent)
+    }
+
+    // ---------- Kartu animasi dan teks harian ----------
+
+    private fun siapkanHero() {
+        binding.gifHero.muat(R.raw.latar_hony, 22 * resources.displayMetrics.density)
+        binding.gifHero.animasi = Pengaturan(this).animasi
+
+        binding.tvTanggalHero.text = "hony-ai · ${Harian.tanggal()}"
+        binding.tvHariIni.text = Harian.teksHariIni(this)
+
+        // Teks baru dari hony-ai dibuat sekali per hari. Selama menunggu, teks bawaan tetap tampil.
+        lifecycleScope.launch {
+            val baru = Harian.segarkan(applicationContext) ?: return@launch
+            binding.tvHariIni.animate().alpha(0f).setDuration(250).withEndAction {
+                binding.tvHariIni.text = baru
+                binding.tvHariIni.animate().alpha(1f).setDuration(250).start()
+            }.start()
+        }
+
+        // Kartu disembunyikan saat papan ketik terbuka atau layar mendatar, supaya daftar chat tetap luas.
+        binding.root.viewTreeObserver.addOnGlobalLayoutListener {
+            val r = Rect()
+            binding.root.getWindowVisibleDisplayFrame(r)
+            val tinggi = binding.root.rootView.height
+            val papanTerbuka = tinggi - r.bottom > tinggi * 0.15f
+            val mendatar = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            val tampil = if (papanTerbuka || mendatar) View.GONE else View.VISIBLE
+            if (binding.heroChat.visibility != tampil) binding.heroChat.visibility = tampil
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        Mesin.pendengar = pendengar
+        adapter.notifyDataSetChanged()
+        segarkanStatus()
+    }
+
+    override fun onStop() {
+        if (Mesin.pendengar === pendengar) Mesin.pendengar = null
+        ui.removeCallbacks(ticker)
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        dialogKonf?.dismiss()
+        dialogKonf = null
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -129,6 +186,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         perbaruiHeader()
+        binding.gifHero.animasi = Pengaturan(this).animasi
     }
 
     private fun tangani(i: Intent?) {
@@ -152,119 +210,184 @@ class MainActivity : AppCompatActivity() {
         binding.titikStatus.background.mutate().setColorFilter(warna, PorterDuff.Mode.SRC_ATOP)
         if (profil != null && profil.avatar.isNotBlank()) Gambar.avatar(this, profil.avatar, binding.ivAvatar)
         else Gambar.bawaan(this, binding.ivAvatar)
-    }
-
-    private fun isiChip() {
-        val d = resources.displayMetrics.density
-        val usul = listOf(
-            "Tampilkan semua repo saya",
-            "Cek build terakhir di repo saya",
-            "Tampilkan issue yang masih terbuka",
-            "Buat repo baru lengkap dengan README",
-            "Ringkas aktivitas akun saya"
-        )
-        for (u in usul) {
-            val tv = TextView(this)
-            tv.text = u
-            tv.setTextColor(0xFFFFFFFF.toInt())
-            tv.textSize = 13f
-            tv.setBackgroundResource(R.drawable.kaca_chip)
-            tv.setPadding((14 * d).toInt(), (9 * d).toInt(), (14 * d).toInt(), (9 * d).toInt())
-            val lp = android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            lp.marginEnd = (8 * d).toInt()
-            tv.layoutParams = lp
-            tv.setOnClickListener { kirimTeks(u) }
-            binding.wadahChip.addView(tv)
-        }
-        aturChip()
-    }
-
-    private fun aturChip() {
-        binding.barisChip.visibility = if (daftar.size <= 1 && !sibuk) View.VISIBLE else View.GONE
-    }
-
-    private fun tambah(p: Pesan) {
-        daftar.add(p)
-        adapter.notifyItemInserted(daftar.size - 1)
-        binding.rvChat.scrollToPosition(daftar.size - 1)
-        Riwayat.simpanUi(this, daftar)
-        aturChip()
-    }
-
-    private fun ubah(p: Pesan) {
-        val i = daftar.indexOf(p)
-        if (i >= 0) adapter.notifyItemChanged(i)
-    }
-
-    private fun setSibuk(nilai: Boolean) {
-        sibuk = nilai
-        binding.banner.visibility = if (nilai) View.VISIBLE else View.GONE
-        binding.btnKirim.isEnabled = !nilai
-        binding.btnKirim.alpha = if (nilai) 0.4f else 1f
-        if (nilai) {
-            mulaiKerja = System.currentTimeMillis()
-            binding.tvBannerStatus.text = ""
-            ui.post(ticker)
+        if (profil != null) {
+            binding.tvStatHero.text = "@${profil.login} · ${profil.repo} repo · ${profil.pengikut} pengikut"
+            binding.tvStatHero.visibility = View.VISIBLE
         } else {
-            ui.removeCallbacks(ticker)
-            val sisa = langkah.values.toList()
-            langkah.clear()
-            sisa.forEach {
-                it.status = S_BATAL
-                it.selesai = System.currentTimeMillis()
-                it.detail = ""
-                ubah(it)
-            }
-            Riwayat.simpanUi(this, daftar)
+            binding.tvStatHero.visibility = View.GONE
         }
-        aturChip()
     }
 
-    private fun kirimTeks(teks: String) {
-        if (teks.isBlank() || sibuk) return
-        tambah(Pesan(PENGGUNA, teks))
-        setSibuk(true)
-        job = lifecycleScope.launch {
-            try {
-                agen.tanya(teks, pantau) { tanyaKonfirmasi(it) }
-            } finally {
-                setSibuk(false)
-            }
+    // ---------- Percakapan yang tampil ----------
+
+    /** Menampilkan percakapan yang sedang aktif di penyimpanan. Percakapan lain tetap bekerja di latar. */
+    private fun tampilkan() {
+        dialogKonf?.dismiss()
+        dialogKonf = null
+        sesi = Mesin.sesi(this, Riwayat.aktif(this))
+        adapter = ChatAdapter(sesi.pesan) { menuPesan(it) }
+        binding.rvChat.adapter = adapter
+        if (sesi.pesan.isNotEmpty()) binding.rvChat.scrollToPosition(sesi.pesan.size - 1)
+        segarkanStatus()
+    }
+
+    private fun isiBanner() {
+        val lain = Mesin.jumlahSibuk() - if (sesi.sibuk) 1 else 0
+        val tambahan = if (lain > 0) " · $lain chat lain bekerja" else ""
+        if (sesi.sibuk) {
+            val d = (System.currentTimeMillis() - sesi.mulai) / 1000
+            binding.tvBannerJudul.text = String.format(Locale.US, "hony-ai bekerja · %02d:%02d", d / 60, d % 60) + tambahan
+        } else if (lain > 0) {
+            binding.banner.visibility = View.VISIBLE
+            binding.tvBannerJudul.text = "$lain chat lain sedang bekerja"
+            binding.tvBannerStatus.text = "Buka Riwayat untuk berpindah"
         }
+    }
+
+    private fun segarkanStatus() {
+        val lain = Mesin.jumlahSibuk() - if (sesi.sibuk) 1 else 0
+        binding.banner.visibility = if (sesi.sibuk || lain > 0) View.VISIBLE else View.GONE
+        binding.btnStop.visibility = if (sesi.sibuk) View.VISIBLE else View.GONE
+        binding.btnKirim.isEnabled = !sesi.sibuk
+        binding.btnKirim.alpha = if (sesi.sibuk) 0.4f else 1f
+        ui.removeCallbacks(ticker)
+        if (sesi.sibuk) {
+            binding.tvBannerStatus.text = sesi.status
+            isiBanner()
+            ui.postDelayed(ticker, 1000)
+        } else {
+            isiBanner()
+        }
+        periksaKonfirmasi()
+    }
+
+    private fun periksaKonfirmasi() {
+        val k = sesi.konfirmasi
+        if (k == null) {
+            dialogKonf?.dismiss()
+            dialogKonf = null
+            return
+        }
+        if (dialogKonf != null) return
+        dialogKonf = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.konfirmasi_judul)
+            .setMessage(k.teks)
+            .setCancelable(false)
+            .setNegativeButton(R.string.batal) { _, _ ->
+                dialogKonf = null
+                Mesin.jawab(sesi, false)
+            }
+            .setPositiveButton(R.string.ya_lanjut) { _, _ ->
+                dialogKonf = null
+                Mesin.jawab(sesi, true)
+            }
+            .show()
+    }
+
+    private fun mintaIzinNotifikasi() {
+        if (Build.VERSION.SDK_INT < 33 || sudahMintaIzin) return
+        sudahMintaIzin = true
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            izinNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    private fun kirimTeks(teks: String): Boolean {
+        if (teks.isBlank() || sesi.sibuk) return false
+        if (Mesin.jumlahSibuk() >= Mesin.MAKS_BERSAMAAN) {
+            Toast.makeText(this, "Paling banyak ${Mesin.MAKS_BERSAMAAN} chat bekerja bersamaan", Toast.LENGTH_SHORT).show()
+            return false
+        }
+        mintaIzinNotifikasi()
+        return Mesin.kirim(this, sesi, teks)
     }
 
     private fun chatBaru() {
-        if (sibuk) return
         Riwayat.baru(this)
-        agen.muat()
-        tampilkanSesiAktif()
+        tampilkan()
     }
 
-    /** Mengganti isi layar dengan percakapan yang sedang aktif di penyimpanan. */
-    private fun tampilkanSesiAktif() {
-        daftar.clear()
-        daftar.addAll(Riwayat.muatUi(this))
-        adapter.notifyDataSetChanged()
-        if (daftar.isEmpty()) tambah(Pesan(AI, getString(R.string.sambutan)))
-        else binding.rvChat.scrollToPosition(daftar.size - 1)
-        aturChip()
+    // ---------- Menu chat ----------
+
+    private fun bukaMenu() {
+        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        val v = com.honysepele.app.databinding.SheetMenuBinding.inflate(layoutInflater)
+        sheet.setContentView(v.root)
+        fun aksi(tampil: () -> Unit): View.OnClickListener = View.OnClickListener {
+            sheet.dismiss()
+            tampil()
+        }
+        v.tileRiwayat.setOnClickListener(aksi { bukaRiwayat() })
+        v.tileBaru.setOnClickListener(aksi { chatBaru() })
+        v.tilePengaturan.setOnClickListener(aksi { startActivity(Intent(this, SettingsActivity::class.java)) })
+        v.aksiBersihkan.setOnClickListener(aksi { bersihkanChat() })
+        v.aksiSalin.setOnClickListener(aksi { salin(teksChat()) })
+        v.aksiBagikan.setOnClickListener(aksi { bagikanChat() })
+        v.aksiPerbaiki.setOnClickListener(aksi {
+            kirimTeks(
+                "Cek build terakhir di repo saya yang paling baru. Jika gagal: baca log dengan get_build_log, " +
+                    "temukan akar masalahnya, baca file terkait, perbaiki, lalu pantau build baru sampai berhasil. " +
+                    "Jangan mengulang pemantauan tanpa mengubah apa pun."
+            )
+        })
+        v.aksiLanjut.setOnClickListener(aksi { kirimTeks("lanjut") })
+        sheet.show()
+        (v.root.parent as? View)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+    }
+
+    private fun bersihkanChat() {
+        if (sesi.sibuk) {
+            Toast.makeText(this, R.string.hentikan_dulu, Toast.LENGTH_SHORT).show()
+            return
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.bersihkan_chat)
+            .setMessage(R.string.bersihkan_isi)
+            .setNegativeButton(R.string.batal, null)
+            .setPositiveButton(R.string.hapus) { _, _ ->
+                Mesin.bersihkan(applicationContext, sesi)
+                Toast.makeText(this, R.string.chat_bersih, Toast.LENGTH_SHORT).show()
+            }
+            .show()
+    }
+
+    private fun teksChat(): String {
+        val sb = StringBuilder("honysepele · ${Harian.tanggal()}\n\n")
+        for (p in sesi.pesan) {
+            when (p.peran) {
+                PENGGUNA -> sb.append("Anda:\n").append(p.teks).append("\n\n")
+                AI -> sb.append("hony-ai:\n").append(p.teks).append("\n\n")
+                else -> sb.append(p.teks).append("\n\n")
+            }
+        }
+        return sb.toString().trim()
     }
 
     // ---------- Hapus dan salin pesan ----------
 
     private fun menuPesan(i: Int) {
-        if (i < 0 || i >= daftar.size) return
-        val p = daftar[i]
+        if (i < 0 || i >= sesi.pesan.size) return
+        val p = sesi.pesan[i]
         if (p.status == S_JALAN) {
             Toast.makeText(this, "Langkah ini masih berjalan", Toast.LENGTH_SHORT).show()
             return
         }
+        val label = ArrayList<String>()
+        val kode = ArrayList<String>()
+        label.add(getString(R.string.salin)); kode.add("salin")
+        if (p.peran == PENGGUNA) {
+            label.add(getString(R.string.kirim_ulang)); kode.add("ulang")
+        }
+        label.add(getString(R.string.bagikan_chat)); kode.add("bagikan")
+        label.add(getString(R.string.hapus)); kode.add("hapus")
         MaterialAlertDialogBuilder(this)
-            .setItems(arrayOf(getString(R.string.salin), getString(R.string.hapus))) { _, which ->
-                if (which == 0) salin(p.teks) else hapusPesan(p)
+            .setItems(label.toTypedArray()) { _, which ->
+                when (kode[which]) {
+                    "salin" -> salin(p.teks)
+                    "ulang" -> kirimTeks(p.teks)
+                    "bagikan" -> bagikanChat()
+                    else -> Mesin.hapusPesan(applicationContext, sesi, p)
+                }
             }
             .show()
     }
@@ -275,31 +398,145 @@ class MainActivity : AppCompatActivity() {
         Toast.makeText(this, R.string.tersalin, Toast.LENGTH_SHORT).show()
     }
 
-    private fun hapusPesan(p: Pesan) {
-        val i = daftar.indexOf(p)
-        if (i < 0) return
-        daftar.removeAt(i)
-        adapter.notifyItemRemoved(i)
-        if (daftar.isEmpty()) tambah(Pesan(AI, getString(R.string.sambutan)))
-        else Riwayat.simpanUi(this, daftar)
-        aturChip()
+    // ---------- Perintah cepat ----------
+
+    private fun chip(teks: String): TextView {
+        val d = resources.displayMetrics.density
+        return TextView(this).apply {
+            text = teks
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.putih))
+            textSize = 13f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            isSingleLine = true
+            background = ContextCompat.getDrawable(this@MainActivity, R.drawable.kaca_chip)
+            setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = (8 * d).toInt() }
+        }
+    }
+
+    private fun isiPerintah() {
+        val baris = binding.barisPerintah
+        baris.removeAllViews()
+        PerintahCepat.daftar(this).forEachIndexed { i, item ->
+            val v = chip(item.label)
+            v.setOnClickListener { pakaiPerintah(item) }
+            v.setOnLongClickListener {
+                tanyaHapusPerintah(i)
+                true
+            }
+            baris.addView(v)
+        }
+        val tambah = chip(getString(R.string.tambah_perintah))
+        tambah.setOnClickListener { dialogTambahPerintah() }
+        baris.addView(tambah)
+    }
+
+    private fun pakaiPerintah(item: ItemPerintah) {
+        if (item.teks.endsWith(" ")) {
+            val et = binding.etPesan
+            et.setText(item.teks)
+            et.setSelection(et.text?.length ?: 0)
+            et.requestFocus()
+            (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+                .showSoftInput(et, InputMethodManager.SHOW_IMPLICIT)
+        } else if (sesi.sibuk) {
+            Toast.makeText(this, R.string.masih_bekerja, Toast.LENGTH_SHORT).show()
+        } else {
+            kirimTeks(item.teks)
+        }
+    }
+
+    private fun dialogTambahPerintah() {
+        val d = resources.displayMetrics.density
+        val et = EditText(this).apply {
+            hint = getString(R.string.hint_perintah)
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.putih))
+            setHintTextColor(ContextCompat.getColor(this@MainActivity, R.color.teks_redup))
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
+                InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            maxLines = 4
+        }
+        val wadah = FrameLayout(this).apply {
+            setPadding((20 * d).toInt(), (8 * d).toInt(), (20 * d).toInt(), 0)
+            addView(et)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.perintah_baru)
+            .setView(wadah)
+            .setNegativeButton(R.string.batal, null)
+            .setPositiveButton(R.string.simpan_perintah) { _, _ ->
+                val t = et.text?.toString().orEmpty().trim()
+                if (t.isNotEmpty()) {
+                    PerintahCepat.tambah(this, t)
+                    isiPerintah()
+                }
+            }
+            .show()
+    }
+
+    private fun tanyaHapusPerintah(indeks: Int) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.hapus_perintah_judul)
+            .setNegativeButton(R.string.batal, null)
+            .setNeutralButton(R.string.kembalikan_bawaan) { _, _ ->
+                PerintahCepat.reset(this)
+                isiPerintah()
+            }
+            .setPositiveButton(R.string.hapus) { _, _ ->
+                PerintahCepat.hapus(this, indeks)
+                isiPerintah()
+            }
+            .show()
+    }
+
+    // ---------- Suara dan berbagi ----------
+
+    private fun mulaiSuara() {
+        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.bicara_sekarang))
+        try {
+            suara.launch(i)
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.suara_tidak_ada, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun bagikanChat() {
+        val sb = StringBuilder("honysepele · ${Harian.tanggal()}\n\n")
+        for (p in sesi.pesan) {
+            when (p.peran) {
+                PENGGUNA -> sb.append("Anda:\n").append(p.teks).append("\n\n")
+                AI -> sb.append("hony-ai:\n").append(p.teks).append("\n\n")
+                else -> sb.append("• ").append(p.teks).append("\n")
+            }
+        }
+        val kirim = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_SUBJECT, "Chat honysepele")
+            .putExtra(Intent.EXTRA_TEXT, sb.toString().trim())
+        startActivity(Intent.createChooser(kirim, getString(R.string.bagikan_chat)))
     }
 
     // ---------- Riwayat percakapan ----------
 
     private fun bukaRiwayat() {
-        if (sibuk) {
-            Toast.makeText(this, "Tunggu hony-ai selesai bekerja", Toast.LENGTH_SHORT).show()
-            return
-        }
         val isi = LayoutInflater.from(this).inflate(R.layout.dialog_riwayat, null)
         val lv = isi.findViewById<ListView>(R.id.lvRiwayat)
         val kosong = isi.findViewById<TextView>(R.id.tvKosongRiwayat)
-        val data = Riwayat.daftarSesi(this).toMutableList()
-        val aktifId = Riwayat.aktif(this)
-        var dialog: androidx.appcompat.app.AlertDialog? = null
+        val semua = Riwayat.daftarSesi(this).toMutableList()
+        val data = semua.toMutableList()
+        val etCari = isi.findViewById<EditText>(R.id.etCariRiwayat)
+        var dialog: AlertDialog? = null
 
         fun segarkan(a: BaseAdapter) {
+            val q = etCari.text?.toString().orEmpty().trim()
+            data.clear()
+            data.addAll(semua.filter { q.isEmpty() || it.judul.contains(q, ignoreCase = true) })
             a.notifyDataSetChanged()
             kosong.visibility = if (data.isEmpty()) View.VISIBLE else View.GONE
             lv.visibility = if (data.isEmpty()) View.GONE else View.VISIBLE
@@ -311,26 +548,24 @@ class MainActivity : AppCompatActivity() {
             override fun getItemId(position: Int) = position.toLong()
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val v = convertView ?: LayoutInflater.from(parent.context).inflate(R.layout.item_sesi, parent, false)
-                val sesi = data[position]
+                val info = data[position]
                 val judul = v.findViewById<TextView>(R.id.tvJudulSesi)
-                judul.text = sesi.judul
-                judul.setTypeface(null, if (sesi.id == aktifId) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-                v.findViewById<TextView>(R.id.tvWaktuSesi).text = DateUtils.getRelativeTimeSpanString(
-                    sesi.waktu, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS
-                )
+                judul.text = info.judul
+                judul.setTypeface(null, if (info.id == sesi.id) Typeface.BOLD else Typeface.NORMAL)
+                v.findViewById<TextView>(R.id.tvWaktuSesi).text =
+                    if (Mesin.sibuk(info.id)) getString(R.string.sedang_bekerja)
+                    else DateUtils.getRelativeTimeSpanString(info.waktu, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
                 v.findViewById<ImageButton>(R.id.btnHapusSesi).setOnClickListener {
                     MaterialAlertDialogBuilder(this@MainActivity)
                         .setTitle(R.string.hapus_chat_judul)
                         .setMessage(R.string.hapus_chat_isi)
                         .setNegativeButton(R.string.batal, null)
                         .setPositiveButton(R.string.hapus) { _, _ ->
-                            val aktif = Riwayat.hapusSesi(this@MainActivity, sesi.id)
-                            data.remove(sesi)
+                            Mesin.buang(applicationContext, info.id)
+                            val aktif = Riwayat.hapusSesi(this@MainActivity, info.id)
+                            semua.remove(info)
                             segarkan(this)
-                            if (aktif) {
-                                agen.muat()
-                                tampilkanSesiAktif()
-                            }
+                            if (aktif) tampilkan()
                         }
                         .show()
                 }
@@ -338,12 +573,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
         lv.adapter = pengisi
+        etCari.doAfterTextChanged { segarkan(pengisi) }
         lv.setOnItemClickListener { _, _, position, _ ->
-            val sesi = data[position]
-            if (sesi.id != Riwayat.aktif(this)) {
-                Riwayat.pilih(this, sesi.id)
-                agen.muat()
-                tampilkanSesiAktif()
+            val info = data[position]
+            if (info.id != sesi.id) {
+                Riwayat.pilih(this, info.id)
+                tampilkan()
             }
             dialog?.dismiss()
         }
@@ -358,9 +593,9 @@ class MainActivity : AppCompatActivity() {
                     .setMessage(R.string.hapus_semua_isi)
                     .setNegativeButton(R.string.batal, null)
                     .setPositiveButton(R.string.hapus) { _, _ ->
+                        Mesin.buangSemua(applicationContext)
                         Riwayat.hapusSemua(this)
-                        agen.muat()
-                        tampilkanSesiAktif()
+                        tampilkan()
                     }
                     .show()
             }
@@ -369,19 +604,4 @@ class MainActivity : AppCompatActivity() {
         dialog = dlg
         dlg.show()
     }
-
-    private suspend fun tanyaKonfirmasi(pesan: String): Boolean =
-        suspendCancellableCoroutine { cont ->
-            runOnUiThread {
-                val dialog = MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.konfirmasi_judul)
-                    .setMessage(pesan)
-                    .setNegativeButton(R.string.batal) { _, _ -> if (cont.isActive) cont.resume(false) }
-                    .setPositiveButton(R.string.ya_lanjut) { _, _ -> if (cont.isActive) cont.resume(true) }
-                    .setOnCancelListener { if (cont.isActive) cont.resume(false) }
-                    .create()
-                dialog.show()
-                cont.invokeOnCancellation { runOnUiThread { dialog.dismiss() } }
-            }
-        }
 }

@@ -109,6 +109,8 @@ object Alat {
         put(alat("latest_release", "Ambil rilis terbaru beserta tautan unduhan (misalnya APK).", "repo*"))
         put(alat("list_releases", "Daftar 10 rilis terakhir.", "repo*"))
         put(alat("create_release", "Buat rilis baru dari tag.", "repo*,tag*,name,body,prerelease:b"))
+        put(alat("get_build_log", "Ambil log build yang gagal: baris galat dan ekor log. Wajib dibaca sebelum memperbaiki build. run_id kosong berarti build terbaru.", "repo*,run_id:i"))
+        put(alat("edit_file", "Ubah sebagian isi file: ganti teks find dengan replace. Lebih aman daripada menulis ulang seluruh file. find harus persis sama dengan isi file.", "repo*,path*,find*,replace,all:b,message,branch"))
         put(alat("tunggu", "Tunggu beberapa detik (1 sampai 60).", "detik:i*"))
     }
 
@@ -154,6 +156,8 @@ object Alat {
         "latest_release" to "Mengambil rilis terbaru {repo}",
         "list_releases" to "Melihat rilis {repo}",
         "create_release" to "Membuat rilis {tag} di {repo}",
+        "get_build_log" to "Membaca log build {repo}",
+        "edit_file" to "Memperbaiki {path} di {repo}",
         "tunggu" to "Menunggu {detik} detik"
     )
 

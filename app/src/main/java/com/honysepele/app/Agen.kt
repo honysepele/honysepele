@@ -20,7 +20,7 @@ interface Pantau {
     fun selesai(id: Int, ok: Boolean)
 }
 
-class Agen(context: Context) {
+class Agen(context: Context, private val sesiId: String) {
 
     private val ctx = context.applicationContext
     private val jar = Jaringan(
@@ -30,17 +30,21 @@ class Agen(context: Context) {
             .writeTimeout(60, TimeUnit.SECONDS)
             .build()
     )
-    private var riwayat: JSONArray = Riwayat.muatApi(ctx)
+    private var riwayat: JSONArray = Riwayat.muatApi(ctx, sesiId)
     private var urutan = 0
 
-    /** Membuang konteks percakapan aktif (dipakai setelah pindah atau mulai percakapan). */
+    // Disiplin perbaikan build: 0 bebas, 1 wajib baca log, 2 wajib perbaiki file sebelum memantau lagi.
+    private var fase = 0
+    private var gagalBuild = 0
+    private val hitung = HashMap<String, Int>()
+
+    /** Mengosongkan konteks AI (dipakai saat chat dibersihkan). */
     fun reset() {
         riwayat = JSONArray()
-    }
-
-    /** Memuat ulang konteks dari percakapan yang sedang aktif. */
-    fun muat() {
-        riwayat = Riwayat.muatApi(ctx)
+        fase = 0
+        gagalBuild = 0
+        hitung.clear()
+        Riwayat.simpanApi(ctx, sesiId, riwayat)
     }
 
     private fun pesanTeksPengguna(m: JSONObject) =
@@ -107,8 +111,14 @@ class Agen(context: Context) {
                 return@withContext
             }
             val dicoba = mutableSetOf(p.model)
-            var ai = KlienAi(p.kunciAi, penyedia, p.model, jar)
-            ai.lapor = { pantau.status(it) }
+            fun buat(model: String): KlienAi {
+                val k = KlienAi(p.kunciAi, penyedia, model, jar)
+                k.lapor = { pantau.status(it) }
+                k.cepatGantiModel = p.cadangan(dicoba) != null
+                return k
+            }
+            var ai = buat(p.model)
+            hitung.clear()
             val gh = GitHub(p.tokenGithub, jar)
 
             var titikAman = riwayat.length()
@@ -124,9 +134,13 @@ class Agen(context: Context) {
 
                     // Bila model ini ditolak atau kuotanya habis, pindah ke model lain yang sudah lulus uji.
                     var balasan: JSONObject? = null
+                    var formatGalat = 0
                     while (balasan == null) {
                         try {
                             balasan = ai.kirim(SISTEM, untukKirim(agresif), Alat.daftar)
+                        } catch (e: JSONException) {
+                            if (++formatGalat > 2) throw e
+                            pantau.status("Balasan model tidak terbaca, mengulang")
                         } catch (e: GalatAi) {
                             if (e.terlaluBesar && !agresif) {
                                 agresif = true
@@ -136,10 +150,9 @@ class Agen(context: Context) {
                             val baru = if (e.kode == 401 || e.kode == 403) null else p.cadangan(dicoba)
                             if (baru == null) throw e
                             dicoba.add(baru)
-                            pantau.teks("Model ${ai.model} gagal. ${e.message}\nBeralih ke model $baru.")
+                            pantau.status("Model ${ai.model} sibuk, beralih ke $baru")
                             if (e.kode == 404) p.model = baru
-                            ai = KlienAi(p.kunciAi, penyedia, baru, jar)
-                            ai.lapor = { pantau.status(it) }
+                            ai = buat(baru)
                         }
                     }
                     val resp: JSONObject = balasan ?: throw IllegalStateException("Tidak ada balasan dari AI")
@@ -200,7 +213,7 @@ class Agen(context: Context) {
                                 pantau.mulai(id, judul)
                                 gh.lapor = { pantau.detail(id, it) }
                                 val hasil = eksekusi(gh, p, nama, input, id, pantau, konfirmasi)
-                                val ok = !hasil.startsWith("GALAT") && !hasil.startsWith("GAGAL") && !hasil.startsWith("Dibatalkan")
+                                val ok = !hasil.startsWith("GALAT") && !hasil.startsWith("GAGAL") && !hasil.startsWith("Dibatalkan") && !hasil.startsWith("DITOLAK")
                                 pantau.selesai(id, ok)
                                 hasilAlat.put(
                                     JSONObject()
@@ -239,7 +252,7 @@ class Agen(context: Context) {
                 if (jar.batal) pantau.teks("Dihentikan.")
                 else pantau.teks("Galat: ${e.message ?: e.javaClass.simpleName}")
             } finally {
-                Riwayat.simpanApi(ctx, riwayat)
+                Riwayat.simpanApi(ctx, sesiId, riwayat)
             }
         }
     }
@@ -265,19 +278,78 @@ class Agen(context: Context) {
             return "Selesai menunggu $d detik."
         }
         if (p.tokenGithub.isEmpty()) return "GALAT: Token GitHub belum diisi di Pengaturan."
+        val tolak = periksaDisiplin(nama, input)
+        if (tolak != null) return tolak
         if (p.konfirmasiHapus && Alat.perluKonfirmasi(nama)) {
             pantau.detail(id, "menunggu konfirmasi Anda")
             if (!konfirmasi(Alat.pesanKonfirmasi(nama, input))) return "Dibatalkan oleh pengguna."
             pantau.detail(id, "")
         }
         return try {
-            gh.jalankan(nama, input)
+            sesudah(nama, gh.jalankan(nama, input))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             if (jar.batal) throw CancellationException("dihentikan")
             "GALAT: ${e.message}"
         }
+    }
+
+    private val POLLING = setOf("wait_build", "tunggu")
+
+    /** Mencegah AI mengulang panggilan yang sama atau memantau build gagal tanpa memperbaiki. */
+    private fun periksaDisiplin(nama: String, input: JSONObject): String? {
+        if (fase == 1 && nama in setOf("wait_build", "run_workflow", "rerun_workflow")) {
+            return "DITOLAK: build sebelumnya gagal dan log-nya belum dibaca. Panggil get_build_log, cari akar masalah dari baris galat pertama, " +
+                "baca file terkait dengan read_file, perbaiki dengan edit_file atau write_files, baru pantau build lagi."
+        }
+        if (fase == 2 && nama in setOf("wait_build", "run_workflow")) {
+            return "DITOLAK: log sudah dibaca tetapi belum ada perbaikan. Ubah file penyebab galat dengan edit_file atau write_files dulu. " +
+                "Memantau atau menjalankan ulang tanpa perubahan akan gagal dengan galat yang sama."
+        }
+        if (nama !in POLLING) {
+            val kunci = nama + input.toString()
+            val n = (hitung[kunci] ?: 0) + 1
+            hitung[kunci] = n
+            if (n >= 3) {
+                return "DITOLAK: panggilan $nama yang identik sudah dilakukan $n kali dan hasilnya tidak berubah. Ubah pendekatan: " +
+                    "baca bagian lain, ubah argumen, atau perbaiki file penyebabnya."
+            }
+        }
+        return null
+    }
+
+    private fun arahan(n: Int): String = when {
+        n == 1 -> "Langkah wajib berikutnya: get_build_log, temukan baris galat pertama, read_file file terkait, lalu perbaiki dengan edit_file atau write_files."
+        n == 2 -> "Perbaikan pertama belum berhasil. Jangan menebak: baca log baru dan bandingkan dengan galat sebelumnya. Bila galatnya sama, perbaikanmu tidak mengenai akar masalah."
+        n < 6 -> "Sudah $n kali gagal. Ubah pendekatan: sederhanakan project (kurangi dependensi dan fitur), pakai konfigurasi yang terbukti (JDK 17, Gradle 8.9, AGP 8.5.2, compileSdk 34), dan hapus kode yang menyebabkan galat."
+        else -> "Sudah $n kali gagal. Hentikan percobaan, lalu jelaskan jujur kepada pengguna penyebab galatnya dan apa saja yang sudah dicoba."
+    }
+
+    /** Memperbarui disiplin perbaikan sesuai hasil tool. */
+    private fun sesudah(nama: String, hasil: String): String {
+        when (nama) {
+            "write_files", "edit_file", "delete_file" -> if (!hasil.startsWith("GALAT") && !hasil.contains("GAGAL ")) {
+                fase = 0
+                hitung.clear()
+            }
+            "get_build_log" -> if (fase == 1 && !hasil.startsWith("GALAT")) {
+                fase = if (hasil.startsWith("Tidak ada job gagal") || hasil.startsWith("Belum ada build")) 0 else 2
+            }
+            "run_workflow", "rerun_workflow" -> if (!hasil.startsWith("GALAT")) fase = 0
+            "wait_build" -> {
+                if (hasil.contains("\"conclusion\":\"failure\"") || hasil.contains("\"conclusion\":\"timed_out\"")) {
+                    gagalBuild++
+                    fase = 1
+                    return hasil + "\n\n" + arahan(gagalBuild)
+                }
+                if (hasil.contains("\"conclusion\":\"success\"")) {
+                    gagalBuild = 0
+                    fase = 0
+                }
+            }
+        }
+        return hasil
     }
 
     companion object {
@@ -291,7 +363,16 @@ class Agen(context: Context) {
                 "Kamu bisa mengelola profil, pengikut, bintang, gist, repo, cabang, commit, file, issue, pull request, build GitHub Actions, dan rilis. " +
                 "Untuk membuat app atau project: tulis rencana 2 sampai 4 baris, buat repo, tulis semua file dengan write_files " +
                 "(paling banyak 3 file per panggilan; isi file harus lengkap, tanpa placeholder atau TODO; sertakan README, struktur rapi, penanganan galat, dan workflow di .github/workflows bila perlu build), " +
-                "lalu pantau build dengan wait_build (panggil lagi bila masih berjalan). Bila gagal, periksa dengan run_jobs, perbaiki file, dan pantau ulang sampai berhasil. " +
+                "lalu pantau build dengan wait_build (panggil lagi bila masih berjalan). " +
+                "PERBAIKAN BUILD (wajib): bila build gagal, jangan mengulang pemantauan atau menjalankan ulang tanpa perubahan. Urutannya: " +
+                "(1) get_build_log, (2) tentukan akar masalah dari baris galat pertama, (3) read_file file yang terkait, " +
+                "(4) perbaiki dengan edit_file untuk perubahan kecil atau write_files untuk file baru, (5) pantau lagi dengan wait_build. " +
+                "Perbaiki semua galat yang terlihat sekaligus. Bila galat yang sama muncul lagi, perbaikanmu salah sasaran: baca ulang log dan ubah pendekatan. " +
+                "Bila ragu, sederhanakan project. Tulis satu kalimat singkat tentang penyebab dan perbaikannya sebelum mengubah file. " +
+                "Workflow build wajib memuat on push dan workflow_dispatch, serta concurrency dengan cancel-in-progress true. " +
+                "Untuk project Android: JDK 17, gradle/actions/setup-gradle dengan gradle-version 8.9, perintah gradle assembleDebug --no-daemon (jangan pakai gradlew kecuali wrapper ikut ditulis), " +
+                "plugin com.android.application 8.5.2 dan kotlin android 1.9.24, compileSdk 34, namespace di app/build.gradle.kts, gradle.properties berisi android.useAndroidX=true, " +
+                "dan semua resource yang dirujuk (ikon, tema, string, layout) harus benar-benar ada. " +
                 "Setelah selesai, ringkas apa yang dibangun dan sertakan tautan hasilnya. " +
                 "Jawab dalam bahasa Indonesia yang baik dan benar. Layar HP kecil, jadi hindari Markdown berat dan tabel. " +
                 "Jangan pernah memakai emoji atau simbol gambar, baik di jawaban maupun di file yang kamu tulis, kecuali pengguna memintanya. " +

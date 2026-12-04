@@ -7,7 +7,7 @@ import org.json.JSONObject
 import java.io.IOException
 
 /** Hasil membaca daftar model. [model] null bila penyedia menolak; [kode] adalah kode HTTP-nya. */
-class Katalog(val model: List<String>?, val kode: Int)
+class Katalog(val model: List<String>?, val kode: Int, val badan: String = "")
 
 /** Hasil mengenali penyedia dari kunci. [penyedia] null bila gagal, dengan [alasan] yang jelas. */
 class HasilDeteksi(val penyedia: Penyedia?, val model: List<String>, val alasan: String)
@@ -38,7 +38,7 @@ class Penyedia(
         return jar.eksekusi(b.build()).use { r ->
             val isi = r.body?.string().orEmpty()
             if (!r.isSuccessful) {
-                Katalog(null, r.code)
+                Katalog(null, r.code, isi)
             } else {
                 try {
                     // Sebagian penyedia (misalnya Together) membalas berupa array langsung, bukan {"data": [...]}.
@@ -83,17 +83,17 @@ class Penyedia(
         )
 
         val SEMUA = listOf(
-            Penyedia("anthropic", "https://api.anthropic.com", true, listOf("sk-ant-"), listOf("sonnet", "opus", "haiku")),
-            Penyedia("openrouter", "https://openrouter.ai/api/v1", false, listOf("sk-or-"), listOf("claude-sonnet", "gpt-4o", "gemini")),
+            Penyedia("openrouter", "https://openrouter.ai/api/v1", false, listOf("sk-or-"), listOf("gemini-2.5-flash", "gpt-4o-mini", "llama-3.3", "gpt-4o", "claude-sonnet")),
             Penyedia("groq", "https://api.groq.com/openai/v1", false, listOf("gsk_"), listOf("llama-3.3", "llama", "qwen")),
-            Penyedia("gemini", "https://generativelanguage.googleapis.com/v1beta/openai", false, listOf("AIza"), listOf("gemini-2.5-flash", "gemini-2.0-flash", "gemini")),
+            Penyedia("gemini", "https://generativelanguage.googleapis.com/v1beta/openai", false, listOf("AIza", "AQ."), listOf("gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash", "gemini")),
             Penyedia("xai", "https://api.x.ai/v1", false, listOf("xai-"), listOf("grok")),
             Penyedia("cerebras", "https://api.cerebras.ai/v1", false, listOf("csk-"), listOf("llama", "qwen")),
             Penyedia("fireworks", "https://api.fireworks.ai/inference/v1", false, listOf("fw_"), listOf("llama", "qwen")),
             Penyedia("openai", "https://api.openai.com/v1", false, listOf("sk-proj-", "sk-svcacct-", "sk-"), listOf("gpt-4.1", "gpt-4o", "gpt-5", "gpt")),
             Penyedia("deepseek", "https://api.deepseek.com", false, listOf("sk-"), listOf("deepseek-chat", "deepseek")),
             Penyedia("mistral", "https://api.mistral.ai/v1", false, emptyList(), listOf("mistral-large", "mistral")),
-            Penyedia("together", "https://api.together.xyz/v1", false, emptyList(), listOf("Llama-3.3", "Qwen"))
+            Penyedia("together", "https://api.together.xyz/v1", false, emptyList(), listOf("Llama-3.3", "Qwen")),
+            Penyedia("anthropic", "https://api.anthropic.com", true, listOf("sk-ant-"), listOf("sonnet", "opus", "haiku"))
         )
 
         fun kode(k: String): Penyedia? = SEMUA.firstOrNull { it.kode == k }
@@ -104,29 +104,36 @@ class Penyedia(
             return cocok + SEMUA.filter { it !in cocok }
         }
 
-        /** Mencoba tiap kandidat sampai ada yang menerima kunci, lengkap dengan alasan bila gagal. */
+        /**
+         * Mengenali penyedia dari kunci. Bila awalan kunci cocok dengan suatu penyedia (misalnya AIza untuk Gemini),
+         * hanya penyedia itu yang dicoba dan galat aslinya ditampilkan, tidak pernah dialihkan ke penyedia lain.
+         * Hanya kunci yang awalannya tidak dikenal yang ditebak ke semua penyedia.
+         */
         fun deteksi(jar: Jaringan, kunci: String): HasilDeteksi {
+            val cocok = SEMUA.filter { it.cocok(kunci) }
+            val daftar = if (cocok.isNotEmpty()) cocok else SEMUA
             var gagalJaringan = 0
             var kodeTolak = 0
-            for (p in kandidat(kunci)) {
+            var badanTolak = ""
+            for (p in daftar) {
                 try {
                     val k = p.katalog(jar, kunci)
                     gagalJaringan = 0
                     val m = k.model
                     if (m != null && m.isNotEmpty()) return HasilDeteksi(p, m, "")
-                    // Hanya penyedia yang awalan kuncinya cocok yang dianggap "alamat yang benar".
-                    if (p.cocok(kunci) && kodeTolak == 0) kodeTolak = k.kode
+                    if (cocok.isNotEmpty() && kodeTolak == 0) {
+                        kodeTolak = k.kode
+                        badanTolak = k.badan
+                    }
                 } catch (e: IOException) {
                     if (jar.batal) throw e
-                    if (++gagalJaringan >= 2) {
+                    if (++gagalJaringan >= 2 || cocok.isNotEmpty()) {
                         return HasilDeteksi(null, emptyList(), "Tidak ada koneksi ke penyedia AI. Periksa internet lalu coba lagi.")
                     }
                 }
             }
             val alasan = when {
-                kodeTolak == 401 || kodeTolak == 403 || kodeTolak == 400 ->
-                    "Kunci ditolak oleh penyedia (kode $kodeTolak). Periksa kunci, masa berlaku, dan izinnya."
-                kodeTolak != 0 -> "Penyedia menolak permintaan (kode $kodeTolak)."
+                kodeTolak != 0 -> "Penyedia ${cocok.first().kode} menolak kunci ini. " + PesanGalat.jelaskan(kodeTolak, badanTolak)
                 else -> "Kunci tidak dikenali oleh penyedia mana pun yang didukung."
             }
             return HasilDeteksi(null, emptyList(), alasan)

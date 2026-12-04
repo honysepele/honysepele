@@ -7,6 +7,21 @@
     android:paddingTop="4dp"
     android:paddingEnd="8dp">
 
+    <EditText
+        android:id="@+id/etCariRiwayat"
+        style="@style/Isi"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/kaca_input"
+        android:hint="@string/hint_cari_chat"
+        android:inputType="text"
+        android:maxLines="1"
+        android:paddingStart="16dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="10dp" />
+
     <TextView
         android:id="@+id/tvKosongRiwayat"
         style="@style/Isi"

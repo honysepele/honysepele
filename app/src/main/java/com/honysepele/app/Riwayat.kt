@@ -206,43 +206,55 @@ object Riwayat {
         tulisIndeks(c, x)
     }
 
-    // ---------- Konteks AI (percakapan aktif) ----------
+    @Synchronized
+    private fun ada(c: Context, id: String) = baca(c).daftar.any { it.id == id }
 
-    fun muatApi(c: Context): JSONArray = try {
-        JSONArray(berkas(c, "api_${aktif(c)}.json").readText())
+    // ---------- Konteks AI ----------
+
+    fun muatApi(c: Context): JSONArray = muatApi(c, aktif(c))
+
+    fun muatApi(c: Context, id: String): JSONArray = try {
+        JSONArray(berkas(c, "api_$id.json").readText())
     } catch (e: Exception) {
         JSONArray()
     }
 
-    fun simpanApi(c: Context, a: JSONArray) {
+    fun simpanApi(c: Context, a: JSONArray) = simpanApi(c, aktif(c), a)
+
+    /** Percakapan yang sudah dihapus tidak ditulis ulang. */
+    @Synchronized
+    fun simpanApi(c: Context, id: String, a: JSONArray) {
         try {
-            berkas(c, "api_${aktif(c)}.json").writeText(a.toString())
+            if (!ada(c, id)) return
+            berkas(c, "api_$id.json").writeText(a.toString())
         } catch (e: Exception) {
             // riwayat hanya pelengkap
         }
     }
 
-    // ---------- Tampilan (percakapan aktif) ----------
+    // ---------- Tampilan ----------
 
-    fun muatUi(c: Context): MutableList<Pesan> = bacaUi(berkas(c, "ui_${aktif(c)}.json"))
+    fun muatUi(c: Context): MutableList<Pesan> = muatUi(c, aktif(c))
+
+    fun muatUi(c: Context, id: String): MutableList<Pesan> = bacaUi(berkas(c, "ui_$id.json"))
+
+    fun simpanUi(c: Context, daftar: List<Pesan>) = simpanUi(c, aktif(c), daftar)
 
     @Synchronized
-    fun simpanUi(c: Context, daftar: List<Pesan>) {
+    fun simpanUi(c: Context, id: String, daftar: List<Pesan>) {
         try {
             val x = baca(c)
+            val info = x.daftar.firstOrNull { it.id == id } ?: return
             val a = JSONArray()
-            daftar.takeLast(300).forEach {
+            daftar.toList().takeLast(300).forEach {
                 val d = if (it.status == S_JALAN) 0L else (it.selesai - it.mulai).coerceAtLeast(0)
                 a.put(JSONObject().put("p", it.peran).put("t", it.teks).put("s", it.status).put("d", d))
             }
-            berkas(c, "ui_${x.aktif}.json").writeText(a.toString())
-            val info = x.daftar.firstOrNull { it.id == x.aktif }
-            if (info != null) {
-                val pertama = daftar.firstOrNull { it.peran == PENGGUNA }
-                info.judul = if (pertama != null) judulDari(pertama.teks) else ""
-                if (info.judul.isNotEmpty()) info.waktu = System.currentTimeMillis()
-                tulisIndeks(c, x)
-            }
+            berkas(c, "ui_$id.json").writeText(a.toString())
+            val pertama = daftar.firstOrNull { it.peran == PENGGUNA }
+            info.judul = if (pertama != null) judulDari(pertama.teks) else ""
+            if (info.judul.isNotEmpty()) info.waktu = System.currentTimeMillis()
+            tulisIndeks(c, x)
         } catch (e: Exception) {
             // abaikan
         }

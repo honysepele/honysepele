@@ -40,6 +40,5 @@
         android:contentDescription="@string/hapus"
         android:padding="10dp"
         android:scaleType="fitCenter"
-        android:src="@drawable/ic_close"
-        android:tint="@color/teks_samar" />
+        android:src="@drawable/ic_close_samar" />
 </LinearLayout>

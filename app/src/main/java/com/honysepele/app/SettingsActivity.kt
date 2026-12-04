@@ -62,6 +62,10 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         b = ActivityPengaturanBinding.inflate(layoutInflater)
         setContentView(b.root)
+        Tema.terapkan(this)
+        Gambar.banner(this, R.drawable.banner_rumput, b.ivBanner)
+        b.barisTema.text = Tema.aktif(this).nama
+        b.barisTema.setOnClickListener { pilihTema() }
         p = Pengaturan(this)
 
         mengisi = true
@@ -69,6 +73,7 @@ class SettingsActivity : AppCompatActivity() {
         b.etGithub.setText(p.tokenGithub)
         mengisi = false
         b.swKonfirmasi.isChecked = p.konfirmasiHapus
+        b.swAnimasi.isChecked = p.animasi
         tampilModel()
         tampilRingkasan()
         if (p.kunciAi.isNotEmpty() && p.siapAi()) {
@@ -79,6 +84,7 @@ class SettingsActivity : AppCompatActivity() {
 
         b.btnKembali.setOnClickListener { finish() }
         b.swKonfirmasi.setOnCheckedChangeListener { _, ya -> p.konfirmasiHapus = ya }
+        b.swAnimasi.setOnCheckedChangeListener { _, ya -> p.animasi = ya }
 
         b.etAi.doAfterTextChanged {
             if (mengisi) return@doAfterTextChanged
@@ -155,6 +161,22 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    private fun pilihTema() {
+        val semua = Tema.SEMUA
+        val sekarang = Tema.aktif(this).kode
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.pilih_tema)
+            .setSingleChoiceItems(
+                Array(semua.size) { semua[it].nama + "  -  " + semua[it].ket },
+                semua.indexOfFirst { it.kode == sekarang }
+            ) { d, which ->
+                Tema.simpan(this, semua[which].kode)
+                d.dismiss()
+                recreate()
+            }
+            .show()
+    }
+
     private fun lebihDulu(pertama: String?, daftar: List<String>): List<String> =
         if (pertama == null) daftar else listOf(pertama) + daftar.filter { it != pertama }
 
@@ -201,7 +223,26 @@ class SettingsActivity : AppCompatActivity() {
                 status(b.tvStatusAi, "Menguji AI ($i dari $n): $m", R.color.teks_samar)
             }
             if (lulus == null) {
-                status(b.tvStatusAi, "Kunci belum diterapkan. Uji AI gagal. ${ringkasGagal(hasil)}", R.color.merah)
+                // Kunci sah tetapi ujinya terhenti karena kuota, server sibuk, atau jaringan: terapkan saja.
+                val belumPasti = hasil.isNotEmpty() && hasil.all { it.tidakPasti }
+                if (belumPasti) {
+                    val lamaPen = if (pen.kode == p.penyedia) p.statusModel else emptyMap()
+                    p.kunciAi = k
+                    p.penyedia = pen.kode
+                    p.daftarModel = daftar
+                    p.statusModel = lamaPen + hasil.associate { it.model to it.label() }
+                    p.model = hasil.first().model
+                    tampilModel()
+                    tampilRingkasan()
+                    status(
+                        b.tvStatusAi,
+                        "Kunci ${pen.kode} diterapkan dengan model ${p.model}, tetapi ujinya belum pasti: ${ringkasGagal(hasil)}",
+                        R.color.teks_samar
+                    )
+                    return@launch
+                }
+                val aktif = if (p.siapAi()) " Yang masih aktif: ${p.model}." else ""
+                status(b.tvStatusAi, "Kunci belum diterapkan. Uji AI gagal. ${ringkasGagal(hasil)}$aktif", R.color.merah)
                 return@launch
             }
             val lama = if (pen.kode == p.penyedia) p.statusModel else emptyMap()

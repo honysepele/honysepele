@@ -25,6 +25,7 @@ class GalatAi(
 object PesanGalat {
 
     private val POLA_KUOTA = Regex("Limit\\s+(\\d+),\\s*Used\\s+(\\d+),\\s*Requested\\s+(\\d+)")
+    private val POLA_GEMINI = Regex("""retryDelay\W+(\d+(?:\.\d+)?)s|retry in\s+(\d+(?:\.\d+)?)s""")
     private val POLA_MS = Regex("try again in\\s+(\\d+(?:\\.\\d+)?)ms")
     private val POLA_DETIK = Regex("try again in\\s+(?:(\\d+)m)?(\\d+(?:\\.\\d+)?)s")
 
@@ -39,6 +40,10 @@ object PesanGalat {
 
     /** Lama tunggu yang disarankan penyedia di dalam pesan galat, dalam milidetik (0 bila tidak ada). */
     fun tunggu(badan: String): Long {
+        POLA_GEMINI.find(badan)?.let {
+            val d = it.groupValues[1].ifEmpty { it.groupValues[2] }
+            return ((d.toDoubleOrNull() ?: 0.0) * 1000).toLong()
+        }
         POLA_MS.find(badan)?.let { return (it.groupValues[1].toDoubleOrNull() ?: 0.0).toLong() }
         POLA_DETIK.find(badan)?.let {
             val menit = it.groupValues[1].toDoubleOrNull() ?: 0.0
@@ -121,10 +126,14 @@ class KlienAi(
 ) {
     private val base = penyedia.alamat.trim().trimEnd('/')
     private val formatBlok = penyedia.formatBlok
+    private val gemini = penyedia.kode == "gemini"
     private val json = "application/json".toMediaType()
 
     /** Dipanggil saat klien menunggu atau mencoba ulang, supaya layar bisa menampilkannya. */
     var lapor: ((String) -> Unit)? = null
+
+    /** True bila ada model cadangan: kuota penuh cukup dicoba dua kali, lalu agen pindah model. */
+    var cepatGantiModel = false
 
     fun kirim(sistem: String, pesan: JSONArray, alat: JSONArray): JSONObject {
         val r = if (formatBlok) kirimBlok(sistem, pesan, alat) else kirimUmum(sistem, pesan, alat)
@@ -179,6 +188,7 @@ class KlienAi(
 
     private fun jalankan(req: Request): JSONObject {
         var coba = 0
+        val mulaiTunggu = System.currentTimeMillis()
         while (true) {
             val g: GalatAi = try {
                 return kirimSekali(req)
@@ -189,8 +199,14 @@ class KlienAi(
                 GalatAi(0, "Koneksi ke penyedia gagal: ${e.message ?: "tidak ada jaringan"}", true)
             }
             coba++
-            if (!g.sementara || coba >= MAKS_COBA) throw g
-            var jeda = if (g.tungguMs > 0) g.tungguMs + 700L else 1500L * coba * coba
+            if (!g.sementara) throw g
+            if (g.kode == 429) {
+                // Kuota per menit: tetap menunggu (sampai 6 menit) agar tugas tidak putus, kecuali ada model cadangan.
+                if (cepatGantiModel && coba >= 2) throw g
+                if (System.currentTimeMillis() - mulaiTunggu > 6 * 60_000L) throw g
+            } else if (coba >= MAKS_COBA) throw g
+            val skala = minOf(coba, 7).toLong()
+            var jeda = if (g.tungguMs > 0) g.tungguMs + 700L else 1500L * skala * skala
             jeda = jeda.coerceIn(800L, 65_000L)
             val label = when {
                 g.kode == 429 -> "Kuota per menit penuh, menunggu giliran"
@@ -216,7 +232,7 @@ class KlienAi(
                 .put("max_tokens", batasToken)
                 .put("system", sistem)
                 .put("messages", pesan)
-                .put("tools", alat)
+            if (alat.length() > 0) badan.put("tools", alat)
             val req = Request.Builder()
                 .url("$base/v1/messages")
                 .header("x-api-key", kunci)
@@ -239,6 +255,7 @@ class KlienAi(
 
     // ---------- Format OpenAI-compatible ----------
     private fun kirimUmum(sistem: String, pesan: JSONArray, alat: JSONArray): JSONObject {
+        val namaTool = HashMap<String, String>()
         val msgs = JSONArray().put(JSONObject().put("role", "system").put("content", sistem))
         for (i in 0 until pesan.length()) {
             val m = pesan.getJSONObject(i)
@@ -250,14 +267,18 @@ class KlienAi(
             }
             val blok = isi as JSONArray
             if (peran == "assistant") {
+                for (j in 0 until blok.length()) {
+                    val b = blok.getJSONObject(j)
+                    if (b.optString("type") == "tool_use") namaTool[b.getString("id")] = b.getString("name")
+                }
                 val teks = StringBuilder()
                 val panggilan = JSONArray()
                 for (j in 0 until blok.length()) {
                     val b = blok.getJSONObject(j)
                     when (b.optString("type")) {
                         "text" -> teks.append(b.optString("text"))
-                        "tool_use" -> panggilan.put(
-                            JSONObject()
+                        "tool_use" -> {
+                            val c = JSONObject()
                                 .put("id", b.getString("id"))
                                 .put("type", "function")
                                 .put(
@@ -266,7 +287,10 @@ class KlienAi(
                                         .put("name", b.getString("name"))
                                         .put("arguments", b.getJSONObject("input").toString())
                                 )
-                        )
+                            // Gemini 3 mewajibkan tanda pikir (thought signature) dikirim balik.
+                            b.optJSONObject("extra")?.let { c.put("extra_content", it) }
+                            panggilan.put(c)
+                        }
                     }
                 }
                 val o = JSONObject().put("role", "assistant")
@@ -278,12 +302,15 @@ class KlienAi(
                 for (j in 0 until blok.length()) {
                     val b = blok.getJSONObject(j)
                     when (b.optString("type")) {
-                        "tool_result" -> msgs.put(
-                            JSONObject()
+                        "tool_result" -> {
+                            val t = JSONObject()
                                 .put("role", "tool")
                                 .put("tool_call_id", b.getString("tool_use_id"))
                                 .put("content", b.optString("content"))
-                        )
+                            // Gemini mencocokkan hasil tool lewat nama fungsi.
+                            if (gemini) namaTool[b.getString("tool_use_id")]?.let { t.put("name", it) }
+                            msgs.put(t)
+                        }
                         "text" -> msgs.put(
                             JSONObject().put("role", "user").put("content", b.optString("text"))
                         )
@@ -303,7 +330,8 @@ class KlienAi(
             tools.put(JSONObject().put("type", "function").put("function", fungsi))
         }
 
-        val badan = JSONObject().put("model", model).put("messages", msgs).put("tools", tools)
+        val badan = JSONObject().put("model", model).put("messages", msgs)
+        if (tools.length() > 0) badan.put("tools", tools)
         val req = Request.Builder()
             .url("$base/chat/completions")
             .header("Authorization", "Bearer $kunci")
@@ -354,13 +382,13 @@ class KlienAi(
                     }
                     else -> JSONObject()
                 }
-                konten.put(
-                    JSONObject()
-                        .put("type", "tool_use")
-                        .put("id", id)
-                        .put("name", f.getString("name"))
-                        .put("input", input)
-                )
+                val blokTool = JSONObject()
+                    .put("type", "tool_use")
+                    .put("id", id)
+                    .put("name", f.getString("name"))
+                    .put("input", input)
+                c.optJSONObject("extra_content")?.let { blokTool.put("extra", it) }
+                konten.put(blokTool)
                 adaPanggilan = true
             }
         }
