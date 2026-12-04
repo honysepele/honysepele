@@ -186,21 +186,47 @@ class KlienAi(
         }
     }
 
-    /** Satu kali kirim, tanpa coba ulang. Galat langsung dilaporkan apa adanya. */
+    /**
+     * Kirim dengan coba ulang otomatis untuk galat sementara (429, 408, 5xx, jaringan).
+     * Jeda mengikuti saran penyedia (header retry-after atau isi pesan); bila tidak ada,
+     * dipakai jeda bertahap 2, 4, 8, 16, 30 detik. Galat permanen langsung dilempar.
+     */
     private fun jalankan(req: Request): JSONObject {
-        try {
-            return kirimSekali(req)
-        } catch (e: GalatAi) {
-            throw e
-        } catch (e: IOException) {
-            if (jar.batal) throw e
-            throw GalatAi(0, "Koneksi ke penyedia gagal: ${e.message ?: "tidak ada jaringan"}", false)
+        var percobaan = 0
+        while (true) {
+            jar.cek()
+            try {
+                return kirimSekali(req)
+            } catch (e: GalatAi) {
+                percobaan++
+                val batas = if (cepatGantiModel) 2 else MAKS_COBA
+                if (!e.sementara || percobaan >= batas) throw e
+                val jeda = hitungJeda(e.tungguMs, percobaan)
+                lapor?.invoke("Batas pemakaian penuh, menunggu ${(jeda + 999) / 1000} detik (percobaan $percobaan dari ${batas - 1})")
+                tidur(jeda)
+            } catch (e: IOException) {
+                if (jar.batal) throw e
+                percobaan++
+                val batas = if (cepatGantiModel) 2 else MAKS_COBA
+                if (percobaan >= batas) {
+                    throw GalatAi(0, "Koneksi ke penyedia gagal: ${e.message ?: "tidak ada jaringan"}", false)
+                }
+                val jeda = hitungJeda(0L, percobaan)
+                lapor?.invoke("Koneksi terputus, mencoba lagi dalam ${(jeda + 999) / 1000} detik")
+                tidur(jeda)
+            }
         }
+    }
+
+    private fun hitungJeda(saran: Long, percobaan: Int): Long {
+        val bertahap = minOf(2000L shl (percobaan - 1).coerceAtMost(4), 30_000L)
+        val dasar = if (saran > 0) saran + 500L else bertahap
+        return dasar.coerceIn(1000L, 65_000L)
     }
 
     // ---------- Format blok ----------
     private fun kirimBlok(sistem: String, pesan: JSONArray, alat: JSONArray): JSONObject {
-        var sudahTurun = true
+        var sudahTurun = false
         while (true) {
             val badan = JSONObject()
                 .put("model", model)

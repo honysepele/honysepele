@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.widget.FrameLayout
 
@@ -97,6 +98,8 @@ object Tema {
             a.window.setBackgroundDrawable(
                 GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(t.atas, t.tengah, t.bawah))
             )
+        } else {
+            ContextCompat.getDrawable(a, R.drawable.bg_app)?.let { a.window.setBackgroundDrawable(it) }
         }
         a.findViewById<View>(R.id.scrimHero)?.background = scrimHero(a)
         if (t.salju && Pengaturan(a).animasi) {

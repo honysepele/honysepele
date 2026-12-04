@@ -4,7 +4,10 @@
         <item name="colorPrimary">@color/biru</item>
         <item name="colorOnPrimary">@color/putih</item>
         <item name="colorSecondary">@color/ungu</item>
-        <item name="android:windowBackground">@drawable/bg_app</item>
+        <!-- Netral gelap: latar tema yang dipilih dipasang lewat Tema.terapkan -->
+        <item name="android:windowBackground">@color/latar_awal</item>
+        <item name="android:windowSplashScreenBackground">@color/latar_awal</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
         <item name="android:statusBarColor">@color/transparan</item>
         <item name="android:navigationBarColor">@color/transparan</item>
         <item name="android:textColor">@color/teks_utama</item>

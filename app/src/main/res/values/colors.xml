@@ -12,4 +12,5 @@
     <color name="kaca_isi_atas">#38FFFFFF</color>
     <color name="kaca_tepi">#40FFFFFF</color>
     <color name="transparan">#00000000</color>
+    <color name="latar_awal">#05070F</color>
 </resources>
