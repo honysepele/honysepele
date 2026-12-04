@@ -164,7 +164,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun pilihTema() {
         val semua = Tema.SEMUA
         val sekarang = Tema.aktif(this).kode
-        MaterialAlertDialogBuilder(this)
+        Tema.dialog(this)
             .setTitle(R.string.pilih_tema)
             .setSingleChoiceItems(
                 Array(semua.size) { semua[it].nama + "  -  " + semua[it].ket },
@@ -347,7 +347,7 @@ class SettingsActivity : AppCompatActivity() {
         muatUlang()
         v.etCari.doAfterTextChanged { muatUlang() }
 
-        val dlg = MaterialAlertDialogBuilder(this)
+        val dlg = Tema.dialog(this)
             .setTitle(R.string.label_model)
             .setView(v.root)
             .setNegativeButton(R.string.batal, null)

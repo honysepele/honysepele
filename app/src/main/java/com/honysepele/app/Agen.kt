@@ -114,7 +114,7 @@ class Agen(context: Context, private val sesiId: String) {
             fun buat(model: String): KlienAi {
                 val k = KlienAi(p.kunciAi, penyedia, model, jar)
                 k.lapor = { pantau.status(it) }
-                k.cepatGantiModel = p.cadangan(dicoba) != null
+                k.cepatGantiModel = false
                 return k
             }
             var ai = buat(p.model)
@@ -132,65 +132,18 @@ class Agen(context: Context, private val sesiId: String) {
                 for (putaran in 1..MAKS_PUTARAN) {
                     pantau.status("hony-ai berpikir · putaran $putaran")
 
-                    // Bila model ini ditolak atau kuotanya habis, pindah ke model lain yang sudah lulus uji.
-                    var balasan: JSONObject? = null
-                    var formatGalat = 0
-                    while (balasan == null) {
-                        try {
-                            balasan = ai.kirim(SISTEM, untukKirim(agresif), Alat.daftar)
-                        } catch (e: JSONException) {
-                            if (++formatGalat > 2) throw e
-                            pantau.status("Balasan model tidak terbaca, mengulang")
-                        } catch (e: GalatAi) {
-                            if (e.terlaluBesar && !agresif) {
-                                agresif = true
-                                pantau.status("Memangkas riwayat agar muat di batas model")
-                                continue
-                            }
-                            val baru = if (e.kode == 401 || e.kode == 403) null else p.cadangan(dicoba)
-                            if (baru == null) throw e
-                            dicoba.add(baru)
-                            pantau.status("Model ${ai.model} sibuk, beralih ke $baru")
-                            if (e.kode == 404) p.model = baru
-                            ai = buat(baru)
-                        }
-                    }
-                    val resp: JSONObject = balasan ?: throw IllegalStateException("Tidak ada balasan dari AI")
+                    val balasan: JSONObject = ai.kirim(SISTEM, untukKirim(agresif), Alat.daftar)
+                    val resp: JSONObject = balasan
 
                     if (resp.optString("stop_reason") == "max_tokens") {
-                        terpotong++
-                        if (terpotong > 2) {
-                            pulihkan(titikAman)
-                            pantau.teks("Jawaban terus terpotong karena terlalu panjang. Minta pekerjaan dipecah menjadi langkah yang lebih kecil.")
-                            return@withContext
-                        }
-                        pantau.status("Jawaban terpotong, memecah pekerjaan")
-                        riwayat.put(
-                            JSONObject().put("role", "user").put(
-                                "content",
-                                "Jawabanmu terpotong karena terlalu panjang. Lanjutkan pekerjaan yang sama, tetapi pecah: " +
-                                    "panggil write_files berkali-kali dengan paling banyak 2 file per panggilan, dan pastikan tiap file lengkap."
-                            )
-                        )
-                        continue
+                        pulihkan(titikAman)
+                        pantau.teks("Jawaban terpotong karena terlalu panjang. Minta pekerjaan dipecah menjadi langkah yang lebih kecil.")
+                        return@withContext
                     }
                     if (resp.optBoolean("kosong")) {
-                        kosongBerturut++
-                        if (kosongBerturut > 2) {
-                            pulihkan(titikAman)
-                            pantau.teks("Model tidak memberi jawaban yang bisa dipakai. Coba tulis perintah lebih rinci, atau ganti model di Pengaturan.")
-                            return@withContext
-                        }
-                        pantau.status("hony-ai belum menangkap maksud, mencoba lagi")
-                        if (kosongBerturut == 2) {
-                            riwayat.put(
-                                JSONObject().put("role", "user").put(
-                                    "content",
-                                    "Balas dengan teks atau panggil tool yang sesuai. Bila permintaan kurang jelas, pilih tafsiran yang paling masuk akal, sebutkan asumsimu dalam satu kalimat, lalu kerjakan."
-                                )
-                            )
-                        }
-                        continue
+                        pulihkan(titikAman)
+                        pantau.teks("Model tidak memberi jawaban yang bisa dipakai. Coba tulis perintah lebih rinci, atau ganti model di Pengaturan.")
+                        return@withContext
                     }
                     kosongBerturut = 0
                     val konten = resp.getJSONArray("content")

@@ -101,6 +101,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         val tema = Tema.aktif(this)
+        temaDipakai = tema.kode
         Tema.terapkan(this)
         if (tema.kode != "malam") {
             binding.ivLatar.visibility = View.GONE
@@ -183,8 +184,14 @@ class MainActivity : AppCompatActivity() {
         tangani(intent)
     }
 
+    private var temaDipakai = ""
+
     override fun onResume() {
         super.onResume()
+        if (Tema.aktif(this).kode != temaDipakai) {
+            recreate()
+            return
+        }
         perbaruiHeader()
         binding.gifHero.animasi = Pengaturan(this).animasi
     }
@@ -269,7 +276,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         if (dialogKonf != null) return
-        dialogKonf = MaterialAlertDialogBuilder(this)
+        dialogKonf = Tema.dialog(this)
             .setTitle(R.string.konfirmasi_judul)
             .setMessage(k.teks)
             .setCancelable(false)
@@ -312,6 +319,7 @@ class MainActivity : AppCompatActivity() {
     private fun bukaMenu() {
         val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
         val v = com.honysepele.app.databinding.SheetMenuBinding.inflate(layoutInflater)
+        v.root.background = Tema.latarSheet(this)
         sheet.setContentView(v.root)
         fun aksi(tampil: () -> Unit): View.OnClickListener = View.OnClickListener {
             sheet.dismiss()
@@ -340,7 +348,7 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.hentikan_dulu, Toast.LENGTH_SHORT).show()
             return
         }
-        MaterialAlertDialogBuilder(this)
+        Tema.dialog(this)
             .setTitle(R.string.bersihkan_chat)
             .setMessage(R.string.bersihkan_isi)
             .setNegativeButton(R.string.batal, null)
@@ -380,7 +388,7 @@ class MainActivity : AppCompatActivity() {
         }
         label.add(getString(R.string.bagikan_chat)); kode.add("bagikan")
         label.add(getString(R.string.hapus)); kode.add("hapus")
-        MaterialAlertDialogBuilder(this)
+        Tema.dialog(this)
             .setItems(label.toTypedArray()) { _, which ->
                 when (kode[which]) {
                     "salin" -> salin(p.teks)
@@ -463,7 +471,7 @@ class MainActivity : AppCompatActivity() {
             setPadding((20 * d).toInt(), (8 * d).toInt(), (20 * d).toInt(), 0)
             addView(et)
         }
-        MaterialAlertDialogBuilder(this)
+        Tema.dialog(this)
             .setTitle(R.string.perintah_baru)
             .setView(wadah)
             .setNegativeButton(R.string.batal, null)
@@ -478,7 +486,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun tanyaHapusPerintah(indeks: Int) {
-        MaterialAlertDialogBuilder(this)
+        Tema.dialog(this)
             .setTitle(R.string.hapus_perintah_judul)
             .setNegativeButton(R.string.batal, null)
             .setNeutralButton(R.string.kembalikan_bawaan) { _, _ ->
@@ -556,7 +564,7 @@ class MainActivity : AppCompatActivity() {
                     if (Mesin.sibuk(info.id)) getString(R.string.sedang_bekerja)
                     else DateUtils.getRelativeTimeSpanString(info.waktu, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
                 v.findViewById<ImageButton>(R.id.btnHapusSesi).setOnClickListener {
-                    MaterialAlertDialogBuilder(this@MainActivity)
+                    Tema.dialog(this@MainActivity)
                         .setTitle(R.string.hapus_chat_judul)
                         .setMessage(R.string.hapus_chat_isi)
                         .setNegativeButton(R.string.batal, null)
@@ -584,11 +592,11 @@ class MainActivity : AppCompatActivity() {
         }
         segarkan(pengisi)
 
-        val dlg = MaterialAlertDialogBuilder(this)
+        val dlg = Tema.dialog(this)
             .setTitle(R.string.riwayat)
             .setView(isi)
             .setNegativeButton(R.string.hapus_semua) { _, _ ->
-                MaterialAlertDialogBuilder(this)
+                Tema.dialog(this)
                     .setTitle(R.string.hapus_semua)
                     .setMessage(R.string.hapus_semua_isi)
                     .setNegativeButton(R.string.batal, null)

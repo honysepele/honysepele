@@ -41,7 +41,7 @@ class ProfilActivity : AppCompatActivity() {
             p.profil?.let { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it.html))) }
         }
         b.btnKeluar.setOnClickListener {
-            MaterialAlertDialogBuilder(this)
+            Tema.dialog(this)
                 .setTitle(R.string.keluar)
                 .setMessage("Token GitHub akan dihapus dari HP ini.")
                 .setNegativeButton(R.string.batal, null)

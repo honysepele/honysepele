@@ -48,6 +48,7 @@
                 android:src="@drawable/foto_banner_rumput" />
 
             <View
+                android:id="@+id/scrimHero"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:background="@drawable/scrim_hero" />

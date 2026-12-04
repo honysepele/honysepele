@@ -186,46 +186,21 @@ class KlienAi(
         }
     }
 
+    /** Satu kali kirim, tanpa coba ulang. Galat langsung dilaporkan apa adanya. */
     private fun jalankan(req: Request): JSONObject {
-        var coba = 0
-        val mulaiTunggu = System.currentTimeMillis()
-        while (true) {
-            val g: GalatAi = try {
-                return kirimSekali(req)
-            } catch (e: GalatAi) {
-                e
-            } catch (e: IOException) {
-                if (jar.batal) throw e
-                GalatAi(0, "Koneksi ke penyedia gagal: ${e.message ?: "tidak ada jaringan"}", true)
-            }
-            coba++
-            if (!g.sementara) throw g
-            if (g.kode == 429) {
-                // Kuota per menit: tetap menunggu (sampai 6 menit) agar tugas tidak putus, kecuali ada model cadangan.
-                if (cepatGantiModel && coba >= 2) throw g
-                if (System.currentTimeMillis() - mulaiTunggu > 6 * 60_000L) throw g
-            } else if (coba >= MAKS_COBA) throw g
-            val skala = minOf(coba, 7).toLong()
-            var jeda = if (g.tungguMs > 0) g.tungguMs + 700L else 1500L * skala * skala
-            jeda = jeda.coerceIn(800L, 65_000L)
-            val label = when {
-                g.kode == 429 -> "Kuota per menit penuh, menunggu giliran"
-                g.kode == 400 -> "Model salah menyusun perintah, mengulang"
-                else -> "Penyedia sibuk, mencoba lagi"
-            }
-            var sisa = jeda
-            while (sisa > 0) {
-                lapor?.invoke("$label (${(sisa + 999) / 1000} detik, percobaan $coba dari ${MAKS_COBA - 1})")
-                val d = if (sisa < 1000L) sisa else 1000L
-                tidur(d)
-                sisa -= d
-            }
+        try {
+            return kirimSekali(req)
+        } catch (e: GalatAi) {
+            throw e
+        } catch (e: IOException) {
+            if (jar.batal) throw e
+            throw GalatAi(0, "Koneksi ke penyedia gagal: ${e.message ?: "tidak ada jaringan"}", false)
         }
     }
 
     // ---------- Format blok ----------
     private fun kirimBlok(sistem: String, pesan: JSONArray, alat: JSONArray): JSONObject {
-        var sudahTurun = false
+        var sudahTurun = true
         while (true) {
             val badan = JSONObject()
                 .put("model", model)

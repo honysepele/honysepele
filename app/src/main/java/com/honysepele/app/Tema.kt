@@ -3,7 +3,9 @@ package com.honysepele.app
 import android.app.Activity
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
+import android.view.View
 import android.view.ViewGroup
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.widget.FrameLayout
 
 class DataTema(
@@ -54,6 +56,40 @@ object Tema {
         return g
     }
 
+    private fun dp(c: Context, v: Float) = v * c.resources.displayMetrics.density
+
+    private fun warna(c: Int, alfa: Int) = (alfa shl 24) or (c and 0xFFFFFF)
+
+    /** Penutup gelap bergradasi di atas gambar, mengikuti warna tema. */
+    fun scrimHero(c: Context): GradientDrawable {
+        val t = aktif(c)
+        val g = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0x00000000, warna(t.atas, 0x33), warna(t.atas, 0xE6))
+        )
+        g.cornerRadius = dp(c, 22f)
+        return g
+    }
+
+    /** Latar lembar menu bawah. */
+    fun latarSheet(c: Context): GradientDrawable {
+        val t = aktif(c)
+        val g = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(warna(t.tengah, 0xF2), warna(t.atas, 0xF2)))
+        val r = dp(c, 26f)
+        g.cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+        g.setStroke(dp(c, 1f).toInt().coerceAtLeast(1), 0x45FFFFFF)
+        return g
+    }
+
+    /** Pembuat dialog dengan latar dan aksen sesuai tema. */
+    fun dialog(c: Context): MaterialAlertDialogBuilder {
+        val t = aktif(c)
+        val g = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(warna(t.tengah, 0xFF), warna(t.atas, 0xFF)))
+        g.cornerRadius = dp(c, 24f)
+        g.setStroke(dp(c, 1f).toInt().coerceAtLeast(1), 0x45FFFFFF)
+        return MaterialAlertDialogBuilder(c).setBackground(g)
+    }
+
     /** Memasang latar dan efek tema pada layar. Panggil setelah setContentView. */
     fun terapkan(a: Activity) {
         val t = aktif(a)
@@ -62,6 +98,7 @@ object Tema {
                 GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(t.atas, t.tengah, t.bawah))
             )
         }
+        a.findViewById<View>(R.id.scrimHero)?.background = scrimHero(a)
         if (t.salju && Pengaturan(a).animasi) {
             val isi = a.findViewById<ViewGroup>(android.R.id.content)
             isi.addView(
