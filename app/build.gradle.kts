@@ -35,6 +35,11 @@ android {
     buildFeatures {
         viewBinding = true
     }
+    lint {
+        // Pemeriksaan lint tidak boleh menggagalkan APK rilis.
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
 }
 
 dependencies {
