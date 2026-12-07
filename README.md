@@ -1,19 +1,42 @@
-# Honysepele – Profil dalam Bahasa Glotic
+# honysepele
 
-**Swarâ kâri honysepele**
+![GitHub Repo Size](https://img.shields.io/github/repo-size/honysepele/honysepele) ![License](https://img.shields.io/github/license/honysepele/honysepele) ![Stars](https://img.shields.io/github/stars/honysepele/honysepele)
 
-- **Náma:** honysepele
-- **Kompâni:** hyn
-- **Lokâsi:** swenyd, norwd
-- **Biô:** hyn Have inspiration 
-- **Fölôwêr:** 3
-- **Fölôwïng:** 24
-- **Répôs Publik:** 2
-- **Répôs Privat:** 4
-- **Créâted:** 2026‑12‑03
+## 📖 Tentang honysepele
 
-**Deskrîpsï:** 
-Honysepele ís ân áccôünt whô sèrvês âs ân Ǎĭ gênérâtör fôr âutômâtèd ând ânâlytîcâl tâskš în GîtHûb. Ît wïth drîvïng â mîx óf téçhnôlôgîçâl cømpêtèncè ând crëåtîve vîsïôn.
+`honysepele` adalah akun GitHub yang berfokus pada otomatisasi, analitik, dan pengembangan tool‑tool cerdas untuk ekosistem GitHub. Repo ini berisi dokumentasi profil modern dengan tampilan visual yang bersih.
 
 ---
-*This README is written in a stylized “Glotic” representation, mixing diacritics and a poetic tone to reflect a unique linguistic flavor.*
+
+## 🖼️ Galeri
+
+| Screenshot 1 | Screenshot 2 |
+|---|---|
+| ![Screenshot 1](https://via.placeholder.com/400x200.png?text=Screenshot+1) | ![Screenshot 2](https://via.placeholder.com/400x200.png?text=Screenshot+2) |
+
+---
+
+## 📊 Statistik
+
+- **Followers:** 3
+- **Following:** 24
+- **Public Repos:** 2
+- **Private Repos:** 4 (hanya terlihat untuk pemilik)
+- **Created:** 3 Desember 2026
+
+## 🚀 Cara Menggunakan
+
+1. Clone repo ini:
+   ```bash
+   git clone https://github.com/honysepele/honysepele.git
+   ```
+2. Jelajahi isi README untuk memahami profil dan kemampuan akun.
+3. Tambahkan atau modifikasi konten sesuai kebutuhan Anda.
+
+## 🤝 Kontribusi
+
+Kontribusi dipersilakan! Buat *fork*, lakukan perubahan, dan kirim *pull request*.
+
+---
+
+*README ini ditulis dengan gaya modern, menampilkan badge, tabel gambar, dan informasi ringkas tentang profil.*
