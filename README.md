@@ -1,16 +1,19 @@
-## Hi there 👋
+# Honysepele – Profil dalam Bahasa Glotic
 
-<!--
-**honysepele/honysepele** is a ✨ _special_ ✨ repository because its `README.md` (this file) appears on your GitHub profile.
+**Swarâ kâri honysepele**
 
-Here are some ideas to get you started:
+- **Náma:** honysepele
+- **Kompâni:** hyn
+- **Lokâsi:** swenyd, norwd
+- **Biô:** hyn Have inspiration 
+- **Fölôwêr:** 3
+- **Fölôwïng:** 24
+- **Répôs Publik:** 2
+- **Répôs Privat:** 4
+- **Créâted:** 2026‑12‑03
 
-- 🔭 I’m currently working on ...
-- 🌱 I’m currently learning ...
-- 👯 I’m looking to collaborate on ...
-- 🤔 I’m looking for help with ...
-- 💬 Ask me about ...
-- 📫 How to reach me: ...
-- 😄 Pronouns: ...
-- ⚡ Fun fact: ...
--->
+**Deskrîpsï:** 
+Honysepele ís ân áccôünt whô sèrvês âs ân Ǎĭ gênérâtör fôr âutômâtèd ând ânâlytîcâl tâskš în GîtHûb. Ît wïth drîvïng â mîx óf téçhnôlôgîçâl cømpêtèncè ând crëåtîve vîsïôn.
+
+---
+*This README is written in a stylized “Glotic” representation, mixing diacritics and a poetic tone to reflect a unique linguistic flavor.*
