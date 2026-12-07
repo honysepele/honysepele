@@ -33,7 +33,7 @@ Tempat menaruh catatan, eksperimen kecil, dan hal-hal yang sayang kalau dibuang.
 ### 📊 Stats
 
 <p align="center">
-  <img src="https://github-readme-stats.vercel.app/api?username=honysepele&show_icons=true&theme=tokyonight&hide_border=true" height="165" />
+  <img src="https://i0.wp.com/chromaticdreamers.com/wp-content/uploads/2022/03/giphy.gif?fit=500%2C281&ssl=1" height="165" />
 </p>
 
 ---
