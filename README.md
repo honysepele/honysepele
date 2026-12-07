@@ -4,25 +4,17 @@
 
 ## 📖 Tentang honysepele
 
-`honysepele` adalah akun GitHub yang berfokus pada otomatisasi, analitik, dan pengembangan tool‑tool cerdas untuk ekosistem GitHub. Repo ini berisi dokumentasi profil modern dengan tampilan visual yang bersih.
+`honysepele` adalah akun GitHub yang berfokus pada otomatisasi, analitik, dan pengembangan alat‑alat cerdas untuk ekosistem GitHub. Repo ini berisi dokumentasi profil modern dengan tampilan visual yang bersih.
 
 ---
 
 ## 🖼️ Galeri
 
-| Screenshot 1 | Screenshot 2 |
-|---|---|
-| ![Screenshot 1](https://via.placeholder.com/400x200.png?text=Screenshot+1) | ![Screenshot 2](https://via.placeholder.com/400x200.png?text=Screenshot+2) |
+![Screenshot 1](https://via.placeholder.com/800x400.png)
+
+![Screenshot 2](https://via.placeholder.com/800x400.png)
 
 ---
-
-## 📊 Statistik
-
-- **Followers:** 3
-- **Following:** 24
-- **Public Repos:** 2
-- **Private Repos:** 4 (hanya terlihat untuk pemilik)
-- **Created:** 3 Desember 2026
 
 ## 🚀 Cara Menggunakan
 
@@ -39,4 +31,4 @@ Kontribusi dipersilakan! Buat *fork*, lakukan perubahan, dan kirim *pull request
 
 ---
 
-*README ini ditulis dengan gaya modern, menampilkan badge, tabel gambar, dan informasi ringkas tentang profil.*
+*README ini ditulis dengan gaya modern, menampilkan badge, gambar vertikal, dan informasi ringkas tentang profil.*
