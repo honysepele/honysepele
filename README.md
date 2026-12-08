@@ -1,5 +1,9 @@
 <div align="center">
-  <img src="./assets/banner.svg" width="100%" alt="HONYSEPELE animated rounded GIF banner with glass text labels" />
+  <img src="https://i.pinimg.com/originals/fe/19/66/fe1966c2c267012d263ffb8809d28bbe.gif" width="100%" alt="HONYSEPELE animated anime GIF banner" />
+  <p>
+    <strong>HONYSEPELE</strong><br/>
+    <sub>DIGITAL CREATOR · DEVELOPER · CREATING IDEAS · EXPLORING POSSIBILITIES</sub>
+  </p>
   <p>
     <img src="https://img.shields.io/badge/DIGITAL_CREATOR-101827?style=flat-square&logo=sparkles&logoColor=EAF2FF" alt="Digital creator" />
     <img src="https://img.shields.io/badge/DEVELOPER-172B50?style=flat-square&logo=github&logoColor=EAF2FF" alt="Developer" />
