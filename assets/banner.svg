@@ -1,33 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="480" viewBox="0 0 1200 480">
   <defs>
-    <linearGradient id="shade" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#050817" stop-opacity=".28"/>
-      <stop offset=".55" stop-color="#071226" stop-opacity=".42"/>
-      <stop offset="1" stop-color="#020611" stop-opacity=".82"/>
+    <clipPath id="round"><rect x="0" y="0" width="1200" height="480" rx="42"/></clipPath>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#030817" stop-opacity=".08"/>
+      <stop offset=".48" stop-color="#030817" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#020817" stop-opacity=".92"/>
     </linearGradient>
     <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#eaf4ff" stop-opacity=".23"/>
-      <stop offset="1" stop-color="#8abaff" stop-opacity=".07"/>
+      <stop offset="0" stop-color="#eaf4ff" stop-opacity=".25"/>
+      <stop offset=".55" stop-color="#b9d9ff" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#7baaff" stop-opacity=".08"/>
     </linearGradient>
-    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#9cc9ff" stop-opacity="0"/>
-      <stop offset=".5" stop-color="#c7e2ff" stop-opacity=".8"/>
-      <stop offset="1" stop-color="#9cc9ff" stop-opacity="0"/>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#dceeff" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#dceeff" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#dceeff" stop-opacity="0"/>
     </linearGradient>
-    <filter id="blur"><feGaussianBlur stdDeviation="18"/></filter>
-    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
-    <clipPath id="clip"><rect width="1200" height="420" rx="34"/></clipPath>
+    <filter id="soft"><feGaussianBlur stdDeviation="12"/></filter>
   </defs>
-  <g clip-path="url(#clip)">
-    <image href="https://i.pinimg.com/originals/fe/19/66/fe1966c2c267012d263ffb8809d28bbe.gif" width="1200" height="420" preserveAspectRatio="xMidYMid slice"/>
-    <rect width="1200" height="420" fill="url(#shade)"/>
-    <ellipse cx="920" cy="80" rx="250" ry="120" fill="#527bff" opacity=".17" filter="url(#blur)"/>
-    <rect x="54" y="52" width="1092" height="316" rx="30" fill="url(#glass)" stroke="#d9ecff" stroke-opacity=".32" stroke-width="1.5"/>
-    <rect x="55" y="53" width="1090" height="1.5" fill="url(#line)"/>
-    <text x="600" y="174" text-anchor="middle" fill="#ffffff" font-family="Inter, SF Pro Display, -apple-system, BlinkMacSystemFont, Arial, sans-serif" font-size="76" font-weight="800" letter-spacing="7" style="paint-order:stroke;stroke:#071225;stroke-opacity:.45;stroke-width:3">HONYSEPELE</text>
-    <text x="600" y="226" text-anchor="middle" fill="#e4efff" font-family="Inter, SF Pro Display, Arial, sans-serif" font-size="22" font-weight="600" letter-spacing="4">DIGITAL CREATOR  ·  DEVELOPER</text>
-    <rect x="360" y="256" width="480" height="1.5" fill="#c5e2ff" opacity=".52"/>
-    <text x="600" y="298" text-anchor="middle" fill="#e4efff" font-family="Inter, SF Pro Display, Arial, sans-serif" font-size="17" font-weight="500" letter-spacing="2">CREATING IDEAS  ·  EXPLORING POSSIBILITIES</text>
-    <text x="600" y="338" text-anchor="middle" fill="#c3d8f4" font-family="Inter, SF Pro Display, Arial, sans-serif" font-size="12" letter-spacing="3" opacity=".9">WELCOME TO MY DIGITAL SPACE</text>
+  <g clip-path="url(#round)">
+    <image xlink:href="https://i.pinimg.com/originals/fe/19/66/fe1966c2c267012d263ffb8809d28bbe.gif" href="https://i.pinimg.com/originals/fe/19/66/fe1966c2c267012d263ffb8809d28bbe.gif" x="0" y="0" width="1200" height="480" preserveAspectRatio="xMidYMid slice"/>
+    <rect width="1200" height="480" fill="url(#shade)"/>
+    <ellipse cx="600" cy="450" rx="470" ry="90" fill="#4d8cff" opacity=".18" filter="url(#soft)"/>
+    <rect x="54" y="292" width="1092" height="150" rx="30" fill="url(#glass)" stroke="#dcecff" stroke-opacity=".5" stroke-width="2"/>
+    <path d="M84 294 H1116" stroke="url(#edge)" stroke-width="2"/>
+    <text x="600" y="355" text-anchor="middle" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif" font-size="62" font-weight="800" letter-spacing="7">HONYSEPELE</text>
+    <text x="600" y="395" text-anchor="middle" fill="#edf5ff" font-family="Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif" font-size="19" font-weight="650" letter-spacing="2.6">DIGITAL CREATOR  ·  DEVELOPER</text>
+    <rect x="255" y="411" width="690" height="1.4" rx="1" fill="#e2efff" opacity=".38"/>
+    <text x="600" y="431" text-anchor="middle" fill="#d5e6ff" font-family="Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif" font-size="13.5" letter-spacing="1.25">CREATING IDEAS  ·  EXPLORING POSSIBILITIES  ·  ALWAYS LEARNING</text>
   </g>
+  <rect x="1.5" y="1.5" width="1197" height="477" rx="41" fill="none" stroke="#d9eaff" stroke-opacity=".55" stroke-width="3"/>
 </svg>
