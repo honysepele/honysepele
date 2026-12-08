@@ -1,6 +1,8 @@
 <div align="center">
 
-<img src="./assets/banner.svg" width="100%" alt="HONYSEPELE — anime glass banner" />
+<img src="https://i.pinimg.com/originals/fe/19/66/fe1966c2c267012d263ffb8809d28bbe.gif" width="100%" alt="HONYSEPELE animated anime banner" />
+
+<img src="./assets/banner.svg" width="100%" alt="HONYSEPELE glass title banner" />
 
 <br/>
 
