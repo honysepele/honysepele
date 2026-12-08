@@ -1,12 +1,14 @@
-<div align="center"><img src="https://capsule-render.vercel.app/api?type=blur&color=0:080D19,50:172B50,100:080D19&height=180&section=header&text=HONYSEPELE&fontSize=48&fontColor=FFFFFF&fontAlignY=50&animation=fadeIn" width="100%"/><img src="https://i.pinimg.com/originals/fe/19/66/fe1966c2c267012d263ffb8809d28bbe.gif" width="100%"/>DIGITAL CREATOR AND DEVELOPER
+<div align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=0:080D19,50:172B50,100:080D19&height=180&section=header&text=HONYSEPELE&fontSize=48&fontColor=FFFFFF&animation=fadeIn" width="100%"/><img src="https://i.pinimg.com/originals/fe/19/66/fe1966c2c267012d263ffb8809d28bbe.gif" width="100%"/><br/>DIGITAL CREATOR AND DEVELOPER
 
 Crafting ideas. Creating experiences. Exploring possibilities.
 
-</div>---
+<br/><a href="https://github.com/honysepele">
+<img src="https://img.shields.io/badge/GitHub-Honysepele-243B65?style=for-the-badge&logo=github&logoColor=white"/>
+</a></div>---
 
 <table>
 <tr>
-<td align="center">About Me
+<td width="100%" align="center">ABOUT ME
 
 Honysepele
 
@@ -24,27 +26,39 @@ Always learning and evolving.
 </tr>
 </table><table>
 <tr>
-<td align="center">Interests
+<td width="100%" align="center">INTERESTS
 
-<img src="https://img.shields.io/badge/Development-18263D?style=flat-square&labelColor=101827"/>
-<img src="https://img.shields.io/badge/Technology-18263D?style=flat-square&labelColor=101827"/><img src="https://img.shields.io/badge/Creative_Projects-18263D?style=flat-square&labelColor=101827"/>
-<img src="https://img.shields.io/badge/Digital_Design-18263D?style=flat-square&labelColor=101827"/></td>
+<img src="https://img.shields.io/badge/Development-172B50?style=flat-square&labelColor=101827"/>
+<img src="https://img.shields.io/badge/Technology-243B65?style=flat-square&labelColor=101827"/><img src="https://img.shields.io/badge/Creative_Projects-243B65?style=flat-square&labelColor=101827"/>
+<img src="https://img.shields.io/badge/Digital_Design-172B50?style=flat-square&labelColor=101827"/></td>
 </tr>
 </table><table>
 <tr>
-<td align="center">GitHub Overview
+<td width="100%" align="center">GITHUB PROFILE
 
-<img width="100%" src="https://github-readme-stats.vercel.app/api?username=honysepele&show_icons=true&theme=transparent&hide_border=true&title_color=8AB4F8&icon_color=8AB4F8&text_color=C9D1D9"/><img width="100%" src="https://github-readme-stats.vercel.app/api/top-langs/?username=honysepele&layout=compact&theme=transparent&hide_border=true&title_color=8AB4F8&text_color=C9D1D9"/></td>
+<a href="https://github.com/honysepele?tab=repositories">
+<img src="https://img.shields.io/badge/Repositories-Explore-243B65?style=for-the-badge&logo=github"/>
+</a><a href="https://github.com/honysepele?tab=stars">
+<img src="https://img.shields.io/badge/Starred_Projects-Explore-243B65?style=for-the-badge&logo=github"/>
+</a><a href="https://github.com/honysepele?tab=followers">
+<img src="https://img.shields.io/badge/Followers-View-243B65?style=for-the-badge&logo=github"/>
+</a></td>
 </tr>
 </table><table>
 <tr>
-<td align="center">Contribution Activity
+<td align="center">CURRENT FOCUS
 
-<img width="100%" src="https://github-readme-activity-graph.vercel.app/graph?username=honysepele&bg_color=0d1117&color=8ab4f8&line=8ab4f8&point=ffffff&area=true&hide_border=true"/></td>
+Creative Development
+
+Digital Technology
+
+Building New Projects
+
+Continuous Learning
+
+</td>
 </tr>
-</table><div align="center">Think Different. Create More.
-
-HONYSEPELE
+</table><div align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=0:080D19,50:172B50,100:080D19&height=100&section=footer&text=THINK%20DIFFERENT.%20CREATE%20MORE.&fontSize=20&fontColor=FFFFFF"/>HONYSEPELE
 
 Digital Space 2026
 
