@@ -1,61 +1,61 @@
 <div align="center">
-  <img src="https://i.pinimg.com/originals/fe/19/66/fe1966c2c267012d263ffb8809d28bbe.gif" width="100%" alt="HONYSEPELE animated banner" />
-  <h1>HONYSEPELE</h1>
-  <p><strong>DIGITAL CREATOR · DEVELOPER</strong></p>
-  <p><sub>CREATING IDEAS · EXPLORING POSSIBILITIES</sub></p>
-  <p>
-    <img src="https://img.shields.io/badge/CREATIVE-101827?style=flat-square" alt="Creative" />
-    <img src="https://img.shields.io/badge/DEVELOPMENT-172B50?style=flat-square" alt="Development" />
-    <img src="https://img.shields.io/badge/ALWAYS_LEARNING-243B65?style=flat-square" alt="Always learning" />
-  </p>
-</div>
 
----
+# HONYSEPELE
 
-<div align="center">
+### DIGITAL CREATOR · ANDROID DEVELOPER
 
-### ABOUT
+*Building useful things. Exploring ideas. Shipping with purpose.*
 
-Curious and creative. Exploring technology, learning new skills, and turning ideas into digital projects.
+<img src="https://img.shields.io/badge/FOCUS-ANDROID%20%26%20KOTLIN-8B7CFF?style=for-the-badge&labelColor=10152A" />
+<img src="https://img.shields.io/badge/STYLE-DARK%20GLASS-62D8FF?style=for-the-badge&labelColor=10152A" />
+<img src="https://img.shields.io/badge/MINDSET-ALWAYS%20LEARNING-8B7CFF?style=for-the-badge&labelColor=10152A" />
 
 </div>
 
 ---
 
+## ✦ About
+
+I'm a curious developer focused on turning ideas into practical digital experiences. I enjoy Android development, interface design, open-source projects, and learning by building.
+
+## ◈ Featured project
+
 <div align="center">
 
-### INTERESTS
+<a href="https://github.com/honysepele/kumbau">
+  <img src="https://github-readme-stats.vercel.app/api/pin/?username=honysepele&repo=kumbau&theme=tokyonight&hide_border=true" alt="Kumbau repository card" />
+</a>
 
-<img src="https://img.shields.io/badge/CREATIVE_DEVELOPMENT-101827?style=flat-square" alt="Creative development" />
-<img src="https://img.shields.io/badge/TECHNOLOGY-172B50?style=flat-square" alt="Technology" />
-<img src="https://img.shields.io/badge/DIGITAL_DESIGN-243B65?style=flat-square" alt="Digital design" />
-<img src="https://img.shields.io/badge/EXPERIMENTAL_PROJECTS-101827?style=flat-square" alt="Experimental projects" />
+### KUMBAU · ANDROID PRIVACY
+
+A no-root Android DNS filtering app built with Kotlin, Jetpack Compose, and Android VpnService.
+
+**VPN-based filtering · Custom hosts sources · Protection statistics**
+
+<a href="https://github.com/honysepele/kumbau"><img src="https://img.shields.io/badge/EXPLORE_KUMBAU-8B7CFF?style=for-the-badge&logo=github&logoColor=white" alt="Explore Kumbau" /></a>
 
 </div>
 
----
+## ⌘ Current interests
+
+- Android engineering with Kotlin and Jetpack Compose
+- Dark glassmorphism and thoughtful UI/UX
+- Privacy, networking, and practical security tools
+- Open-source development and experimentation
+
+## ◉ GitHub activity
 
 <div align="center">
-
-### CURRENT FOCUS
-
-<img src="https://img.shields.io/badge/BUILDING_PROJECTS-101827?style=flat-square" alt="Building projects" />
-<img src="https://img.shields.io/badge/LEARNING_BY_DOING-172B50?style=flat-square" alt="Learning by doing" />
-<img src="https://img.shields.io/badge/EXPLORING_NEW_IDEAS-243B65?style=flat-square" alt="Exploring new ideas" />
-
+  <img height="165" src="https://github-readme-stats.vercel.app/api?username=honysepele&show_icons=true&theme=tokyonight&hide_border=true&bg_color=070914&title_color=9B7CFF&icon_color=65D9FF&text_color=ABB4D0" alt="GitHub statistics" />
+  <img height="165" src="https://github-readme-stats.vercel.app/api/top-langs/?username=honysepele&layout=compact&theme=tokyonight&hide_border=true&bg_color=070914&title_color=9B7CFF&text_color=ABB4D0" alt="Top languages" />
 </div>
 
----
-
 <div align="center">
 
-### EXPLORE
+---
 
-<a href="https://github.com/honysepele?tab=repositories"><img src="https://img.shields.io/badge/REPOSITORIES-101827?style=for-the-badge&logo=github&logoColor=white" alt="Repositories" /></a>
-<a href="https://github.com/honysepele?tab=stars"><img src="https://img.shields.io/badge/STARRED-172B50?style=for-the-badge&logo=github&logoColor=white" alt="Starred projects" /></a>
-<a href="https://github.com/honysepele?tab=followers"><img src="https://img.shields.io/badge/FOLLOWERS-243B65?style=for-the-badge&logo=github&logoColor=white" alt="Followers" /></a>
+**BUILD · SHARE · GROW**
 
-<br/><br/>
-<sub>HONYSEPELE · DIGITAL SPACE · 2026</sub>
+<sub>Designed with curiosity and a little purple glow · 2026</sub>
 
 </div>
