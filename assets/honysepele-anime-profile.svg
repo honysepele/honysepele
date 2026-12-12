@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420">
+<defs>
+ <linearGradient id="fade" x1="0" x2="1"><stop stop-color="#050505"/><stop offset=".5" stop-color="#191919"/><stop offset="1" stop-color="#050505"/></linearGradient>
+ <pattern id="grain" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6L6 0" stroke="#fff" stroke-opacity=".035"/></pattern>
+</defs>
+<rect width="1200" height="420" fill="url(#fade)"/><rect width="1200" height="420" fill="url(#grain)"/>
+<path d="M0 340L220 250 330 420H0M1200 340L980 250 870 420h330" fill="#fff" opacity=".035"/>
+<g transform="translate(205 32)" stroke="#f5f5f5" stroke-width="5" stroke-linejoin="round">
+ <path d="M90 126L40 50 110 82 145 16 177 82 248 43 220 132 205 250 175 300 95 300 65 245Z" fill="#090909"/>
+ <path d="M77 140Q72 80 145 73Q220 78 226 145L213 223Q190 270 150 270Q102 262 84 215Z" fill="#e8e8e8"/>
+ <path d="M78 145L37 80 103 111 144 42 173 111 236 77 218 151 190 123 174 151 148 121 118 153Z" fill="#090909"/>
+ <path d="M94 172L133 165 119 185 96 184M162 165L204 171 198 184 176 185" fill="#090909" stroke-width="3"/>
+ <path d="M140 202L153 202 147 210Z" fill="#111" stroke-width="2"/>
+ <path d="M124 232Q148 246 174 231" fill="none" stroke-width="3"/>
+ <path d="M95 267L68 340 228 340 196 267Q147 290 95 267Z" fill="#101010"/>
+ <path d="M111 280L148 322 181 280" fill="none" stroke-width="3"/>
+ <path d="M146 271V340" fill="none" stroke-width="2"/>
+</g>
+<g fill="#fff" text-anchor="start" font-family="Arial, Helvetica, sans-serif">
+ <text x="520" y="185" font-size="66" font-weight="800" letter-spacing="8">HONYSEPELE</text>
+ <path d="M522 210H1070" stroke="#fff" stroke-width="2" opacity=".75"/>
+ <text x="524" y="258" font-size="25" font-weight="600" letter-spacing="5">TEAM HYBRID YAKSA NETWORK</text>
+</g>
+<g fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"><path d="M48 48H170M48 48V95M1152 48H1030M1152 48V95M48 372H170M48 372V325M1152 372H1030M1152 372V325"/></g>
+</svg>
