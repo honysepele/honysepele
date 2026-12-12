@@ -20,13 +20,13 @@ Building practical Android experiences with clean interfaces, privacy in mind, a
 
 ---
 
-## 👋 About Me
+## About Me
 
 I'm a developer who enjoys turning ideas into useful digital products. My interests include Android application development, user interface design, privacy-focused tools, and open-source collaboration.
 
 I learn by building, testing, improving, and sharing projects.
 
-## 🛠️ Skills & Technologies
+## Skills & Technologies
 
 | Area | Tools & Focus |
 |---|---|
@@ -37,7 +37,7 @@ I learn by building, testing, improving, and sharing projects.
 | Design | Dark interfaces, glassmorphism, UI/UX |
 | Collaboration | Git, GitHub, open-source workflows |
 
-## 🚀 Featured Project
+## Featured Project
 
 <div align="center">
 
@@ -58,7 +58,7 @@ A no-root Android DNS filtering app built with Kotlin, Jetpack Compose, and Andr
 
 </div>
 
-## 🎯 Current Focus
+## Current Focus
 
 - Improving Android development with Kotlin and Jetpack Compose
 - Building clean, accessible, and responsive mobile interfaces
@@ -66,18 +66,14 @@ A no-root Android DNS filtering app built with Kotlin, Jetpack Compose, and Andr
 - Learning open-source contribution practices
 - Refining project documentation and code quality
 
-## 📊 GitHub Overview
+## GitHub Overview
 
 <div align="center">
   <img height="165" src="https://github-readme-stats.vercel.app/api?username=honysepele&show_icons=true&theme=tokyonight&hide_border=true&bg_color=070914&title_color=9B7CFF&icon_color=65D9FF&text_color=ABB4D0" alt="GitHub statistics" />
   <img height="165" src="https://github-readme-stats.vercel.app/api/top-langs/?username=honysepele&layout=compact&theme=tokyonight&hide_border=true&bg_color=070914&title_color=9B7CFF&text_color=ABB4D0" alt="Most used languages" />
 </div>
 
-## ✨ More About My Work
-
-<div align="center">
-  <img src="assets/file_00000000e2f8821197d1cf4ce26f56e0.gif" alt="HONYSEPELE animated profile artwork" width="88%" />
-</div>
+## More About My Work
 
 I value thoughtful design, useful functionality, steady improvement, and sharing what I learn with the developer community.
 
@@ -86,6 +82,8 @@ I value thoughtful design, useful functionality, steady improvement, and sharing
 <div align="center">
 
 **BUILD · LEARN · SHARE · GROW**
+
+<img src="assets/file_00000000e2f8821197d1cf4ce26f56e0.gif" alt="HONYSEPELE animated icon" width="96" />
 
 <sub>Designed with curiosity and a little purple glow.</sub>
 
