@@ -1,17 +1,17 @@
 <div align="center">
 
-<img src="assets/honysepele_character_healthbar.gif" alt="HONYSEPELE animated banner" width="100%" />
+<img src="assets/honysepele-anime-profile.svg" alt="HONYSEPELE — TEAM HYBRID YAKSA NETWORK" width="100%" />
 
 # HONYSEPELE
 
-### ANDROID DEVELOPER · DIGITAL CREATOR
+### TEAM HYBRID YAKSA NETWORK
 
-Building practical Android experiences with clean interfaces, privacy in mind, and a continuous-learning mindset.
+Building, learning, and sharing open-source technology.
 
 <p>
-  <img src="https://img.shields.io/badge/ANDROID-Developer-3DDC84?style=for-the-badge&logo=android&logoColor=white" />
-  <img src="https://img.shields.io/badge/KOTLIN-Programming-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" />
-  <img src="https://img.shields.io/badge/OPEN%20SOURCE-Contributor-62D8FF?style=for-the-badge&logo=github&logoColor=white" />
+  <img src="https://img.shields.io/badge/ANDROID-Developer-3DDC84?style=flat-square&logo=android&logoColor=white" />
+  <img src="https://img.shields.io/badge/KOTLIN-Developer-7F52FF?style=flat-square&logo=kotlin&logoColor=white" />
+  <img src="https://img.shields.io/badge/OPEN%20SOURCE-Community-62D8FF?style=flat-square&logo=github&logoColor=white" />
 </p>
 
 [Repositories](https://github.com/honysepele?tab=repositories) · [GitHub](https://github.com/honysepele)
@@ -83,8 +83,8 @@ I value thoughtful design, useful functionality, steady improvement, and sharing
 
 **BUILD · LEARN · SHARE · GROW**
 
-<img src="assets/file_00000000e2f8821197d1cf4ce26f56e0.gif" alt="HONYSEPELE animated icon" width="96" />
+<img src="assets/file_00000000e2f8821197d1cf4ce26f56e0.gif" alt="HONYSEPELE animated icon" width="72" />
 
-<sub>Designed with curiosity and a little purple glow.</sub>
+<sub>HONYSEPELE · TEAM HYBRID YAKSA NETWORK</sub>
 
 </div>
