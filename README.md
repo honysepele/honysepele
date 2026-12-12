@@ -14,7 +14,7 @@ Building, learning, and sharing open-source technology.
   <img src="https://img.shields.io/badge/OPEN%20SOURCE-Community-62D8FF?style=flat-square&logo=github&logoColor=white" />
 </p>
 
-[Repositories](https://github.com/honysepele?tab=repositories) · [GitHub](https://github.com/honysepele)
+[Website HYN](https://honysepele.github.io/hyn/) · [Repositories](https://github.com/honysepele?tab=repositories) · [GitHub](https://github.com/honysepele)
 
 </div>
 
